@@ -362,5 +362,20 @@
   "Ej granskad": "Not reviewed",
   "Kontrollera först": "Check first",
   "Undersök därefter": "Investigate next",
-  "Modellen sorterar bort verket": "The model excludes this plant"
+  "Modellen sorterar bort verket": "The model excludes this plant",
+  "Vad köper N undersökningar?": "What do N surveys buy?",
+  "{{0}} undersökningar: ≈ {{1}} förväntade träffar (modell), ≈ {{2}} (största floderna först), ≈ {{3}} (slump).": "{{0}} surveys: ≈ {{1}} expected hits (model), ≈ {{2}} (biggest rivers first), ≈ {{3}} (random).",
+  "Kostnad ≈ {{0}} € vid antagna 25 000 € per undersökning.": "Cost ≈ €{{0}} assuming €25,000 per survey.",
+  "Kostnad per förväntad träff: {{0}} (modell), {{1}} (största floderna först).": "Cost per expected hit: {{0}} (model), {{1}} (biggest rivers first).",
+  "kan inte beräknas": "cannot be calculated",
+  "Förväntade träffar vid ×2 · {{0}} kandidater i aktuellt urval": "Expected hits at ×2 · {{0}} candidates in the current selection",
+  "Läs diagrammet: använd vänster och höger pil, Home eller End. Tryck eller peka för att läsa ett värde.": "Read the chart: use left and right arrows, Home or End. Tap or point to read a value.",
+  "Förväntade träffar per antal undersökningar": "Expected hits by number of surveys",
+  "Antal undersökningar": "Number of surveys",
+  "Modellens ordning": "Model order",
+  "Största floderna först": "Biggest rivers first",
+  "Slump": "Random",
+  "Urvalet har färre än 25 kandidater; beräkningen använder alla {{0}}.": "The selection has fewer than 25 candidates; the calculation uses all {{0}}.",
+  "Inga kandidater i aktuellt urval. Ingen undersökningskostnad beräknas.": "No candidates in the current selection. No survey cost is calculated.",
+  "Modellens egna sannolikheter, inte validerade mot verkliga platser. Jämförelsen är delvis cirkulär.": "The model’s own probabilities, not validated against real sites. The comparison is partly circular."
 }

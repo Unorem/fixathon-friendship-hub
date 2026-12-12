@@ -38,3 +38,8 @@
 
 - [x] Concentration Step 1: selector removed; fixed ×2 UI settings and assumption/KPI tooltips. 53 tests, lint/typecheck and Swedish/English browser checks pass; URL/storage ×5 ignored, ordering/range/sensitivity preserved, mobile checked without paid AI.
 - [x] Concentration Step 2: neutral 40px ×1–×6 chart in screening details; model-derived median, source cr10/cr90 whiskers, ×1–×5 assumption band, real-width text and >×5 notice. 57 tests, lint/typecheck and Swedish/English desktop/mobile browser fixtures pass. Model, dataset, field plan and AI unchanged.
+
+## Survey additions (stop for approval after each step)
+- [x] Step 1: planner before shortlist, identical active pool for model/flow/random, fixed €25,000 survey cost and top-25 readout; 62 tests, lint/typecheck and production build pass. Swedish/English browser checks verify independent sums, keyboard/pointer/touch, small/empty pools and no API calls. Stopped for approval before Step 2.
+- [ ] Step 2: top-25 CSV and printable survey package, without new AI calls; waits for Step 1 approval.
+- [ ] Step 3: dismissible first-visit guide; waits for Step 2 approval.
