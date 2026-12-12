@@ -3,12 +3,13 @@ import { useMemo, useState } from "react";
 
 import { KLASS_LABEL } from "@/lib/hydro/format";
 import { expectedSites, iceFactor, isExcluded, klass, pk, ranked, score } from "@/lib/hydro/model";
-import { SCENARIOS, type Meta, type Plant } from "@/lib/hydro/types";
+import { SCENARIOS, type Fdc, type Meta, type Plant } from "@/lib/hydro/types";
 import { DEFAULT_SURVEY_COST, MIN_SURVEY_COST, knownSiteIds, surveyCost } from "@/lib/hydro/side-panel-inputs";
 import { cn } from "@/lib/utils";
 
 import { ACT_BUTTON, AgentMark, Box, Chip, SectionTitle, Stat } from "./bits";
 import { ReviewStatus } from "./ReviewStatus";
+import { SurveyPackage } from "./SurveyPackage";
 import type { ViewSettings } from "./settings";
 
 const SUMMARY =
@@ -66,6 +67,7 @@ function downloadCsv(
 export function Shortlist({
   list,
   settings,
+  fdc,
   selectedId,
   onSelect,
   onAgent,
@@ -73,6 +75,7 @@ export function Shortlist({
 }: {
   list: Plant[];
   settings: ViewSettings;
+  fdc: Fdc | undefined;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onAgent: () => void;
@@ -137,6 +140,7 @@ export function Shortlist({
         </tbody>
       </table>
       <div className="mt-3 flex flex-wrap gap-1.5">
+        {fdc ? <SurveyPackage list={list} settings={settings} fdc={fdc} /> : null}
         <button type="button" className={ACT_BUTTON} onClick={onAgent}>
           <AgentMark className="size-4" />
           {hasSavedAnalysis

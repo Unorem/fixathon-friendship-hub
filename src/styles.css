@@ -316,6 +316,11 @@
 
 /* The field plan prints on its own: everything else on the page is hidden. */
 @media print {
+  html,
+  body {
+    overflow: visible !important;
+    height: auto !important;
+  }
   body * {
     visibility: hidden;
   }
@@ -335,4 +340,41 @@
   .no-print {
     display: none !important;
   }
+  .survey-package,
+  .survey-package-dialog {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible !important;
+    transform: none !important;
+    print-color-adjust: exact;
+  }
+  .survey-package-dialog {
+    position: absolute !important;
+    inset: 0 !important;
+    translate: none !important;
+    scale: none !important;
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .survey-package {
+    padding: 0 !important;
+  }
+  .survey-package-item + .survey-package-item {
+    break-before: page;
+  }
+  .survey-package h2,
+  .survey-package h3 {
+    break-after: avoid;
+  }
+  .survey-package li {
+    break-inside: avoid;
+  }
+}
+
+@page {
+  size: A4;
+  margin: 12mm;
 }

@@ -399,6 +399,7 @@ export function HydroApp() {
           <Shortlist
             list={top}
             settings={settings}
+            fdc={meta?.fdc}
             selectedId={selectedId}
             onSelect={focusPlant}
             onAgent={() => void openAgent({ type: "shortlist" })}

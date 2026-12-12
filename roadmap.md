@@ -41,5 +41,6 @@
 
 ## Survey additions (stop for approval after each step)
 - [x] Step 1: planner before shortlist, identical active pool for model/flow/random, fixed €25,000 survey cost and top-25 readout; 62 tests, lint/typecheck and production build pass. Swedish/English browser checks verify independent sums, keyboard/pointer/touch, small/empty pools and no API calls. Stopped for approval before Step 2.
-- [ ] Step 2: top-25 CSV and printable survey package, without new AI calls; waits for Step 1 approval.
+- [x] Step 2: top-25 CSV and printable package in active model order, current-only source/status, verbatim shared field-plan instructions and blocked-tab fallback. 68 tests, lint, automatic typecheck and production build pass; Swedish/English real downloads, full print/PDF content, filtered/small/empty pools and no API calls checked. Safari and native print dialog not tested. Stopped before Step 3.
 - [ ] Step 3: dismissible first-visit guide; waits for Step 2 approval.
+- [x] Anton: stop additional small-screen checks; finish remaining package checks on desktop only.

@@ -77,3 +77,4 @@ Common findings:
 - Batch Cloud operations use unique dossier/model/language keys, atomic three-slot claims and persisted pauses. Why: prevent duplicate spending and unknown-outcome replay.
 - UI enforces ×2; chart uses `neededFlow(p,1)/p.q50` and source whiskers. Why: display only.
 - `survey-planner.ts` compares cumulative p2 on the active model-ranked pool with flow-order and random baselines, at a fixed survey cost. Why: identical pools and explicit assumptions avoid misleading comparisons.
+- `survey-package.ts` consumes the active model order and shares its current-cache check with ReviewStatus; FieldPlanContent is reused verbatim in both print paths. Why: exports must not rerank, spend AI credits or change survey criteria.

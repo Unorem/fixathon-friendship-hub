@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { ANALYSIS_MODELS, type AnalysisRun } from "@/lib/hydro/analysis";
+import { type AnalysisRun } from "@/lib/hydro/analysis";
 import { analysisCacheKey } from "@/lib/hydro/review";
 import { klass } from "@/lib/hydro/model";
 import { computeStatus } from "@/lib/hydro/status";
+import { packageAnalysis } from "@/lib/hydro/survey-package";
 import type { Plant, RankSettings } from "@/lib/hydro/types";
 import { loadRuns } from "./analysis-store";
 import { useLanguage } from "./LanguageProvider";
@@ -13,12 +14,12 @@ export function ReviewStatus({ plant, settings }: { plant: Plant; settings: Rank
   const standard = analysisCacheKey(plant.id, settings, "standard", language);
   const deep = analysisCacheKey(plant.id, settings, "deep", language);
   useEffect(() => {
-    const refresh = () => setRun(loadRuns(plant.id).find((r) => r.language === language && r.model === ANALYSIS_MODELS[r.tier].id && (r.cacheKey === standard || r.cacheKey === deep)));
+    const refresh = () => setRun(packageAnalysis(plant.id, settings, language, loadRuns(plant.id)));
     refresh();
     window.addEventListener("hydro-analysis-saved", refresh);
     window.addEventListener("storage", refresh);
     return () => { window.removeEventListener("hydro-analysis-saved", refresh); window.removeEventListener("storage", refresh); };
-  }, [plant.id, language, standard, deep]);
+  }, [plant.id, language, settings, standard, deep]);
   const matched = run?.plantId === plant.id && run.language === language && (run.cacheKey === standard || run.cacheKey === deep) ? run : undefined;
   const status = computeStatus(klass(plant, settings.k), matched?.result);
   const color = status.status === "Avstå" ? "bg-neutral text-on-status" : status.status === "Kontrollera först" ? "bg-warning text-on-status" : status.status === "Ej granskad" ? "bg-muted text-muted-foreground" : "bg-success text-on-status";

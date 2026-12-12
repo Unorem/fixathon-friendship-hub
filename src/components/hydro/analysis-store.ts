@@ -42,6 +42,12 @@ export function loadRuns(plantId: string): AnalysisRun[] {
   return readAll()[plantId] ?? [];
 }
 
+/** A package reads the browser cache once, not once per plant. */
+export function loadPackageRuns(plantIds: string[]): Record<string, AnalysisRun[]> {
+  const all = readAll();
+  return Object.fromEntries(plantIds.map((id) => [id, all[id] ?? []]));
+}
+
 export function saveRun(run: AnalysisRun): AnalysisRun[] {
   const all = readAll();
   const previous = all[run.plantId] ?? [];
