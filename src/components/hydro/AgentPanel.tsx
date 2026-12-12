@@ -95,7 +95,7 @@ function PlantRows({ output, onSelect }: { output: unknown; onSelect: (id: strin
               <span className="text-muted-foreground">
                 {p.distance_km != null ? t("{{0}} km · ", [f(p.distance_km, 1)]) : ""}
                 {p.verdict === "unsuitable"
-                  ? KLASS_LABEL.unsuitable
+                  ? t(KLASS_LABEL.unsuitable)
                   : t("P {{0}} %", [f(p.probability_pct)])}{" "}
                 {t("· Q50 ")}
                 {f(p.median_flow_m3s)}

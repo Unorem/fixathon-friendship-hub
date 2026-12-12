@@ -31,7 +31,7 @@ function downloadJson(run: AnalysisRun) {
   a.href = url;
   a.download = `bredare-analys-${run.plantId}.json`;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 /** The wider AI analysis of one plant, in a side drawer. */
@@ -92,7 +92,7 @@ export function AnalysisDrawer({
           ) : null}
           {a.error ? (
             <Box warn className="mt-0 mb-3 text-sm">
-              {a.error}
+              {t(a.error)}
             </Box>
           ) : null}
           {a.busyElsewhere ? (

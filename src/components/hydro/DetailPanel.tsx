@@ -187,7 +187,7 @@ export function DetailPanel({
             {f(p.qt)} {t(" m³/s vid full last (fallhöjd ")}
             {f(p.hd)} {t(" m) =")} {f(p.qr, 1)}
             {t("× flodens median: ")}
-            {p.qc} <Chip kind="model">{t("modell")}</Chip>
+            {t(p.qc)} <Chip kind="model">{t("modell")}</Chip>
           </>
         ) : null}
       </Check>

@@ -224,11 +224,11 @@ function Economics({
         />
         <Stat
           label={t("Naivt: de 20 största älvarna först")}
-          value={`${f(stats.big * 100)} % · €${f(c / stats.big)}/träff`}
+          value={`${f(stats.big * 100)} % · €${f(c / stats.big)}${t("/träff")}`}
         />
         <Stat
           label={t("Den här screeningen: topp 20")}
-          value={`${f(stats.top * 100)} % · €${f(c / stats.top)}/träff`}
+          value={`${f(stats.top * 100)} % · €${f(c / stats.top)}${t("/träff")}`}
         />
         <Stat
           label={t("Verk som utesluts utan undersökning")}
@@ -294,7 +294,7 @@ function Economics({
                 .replace(t(" vs "), t(" mot "))
                 .replace("sigma_model", t("modellfel σ"))
                 .replace("sigma_c", t("koncentrationsspridning σ"))}
-              value={`ρ ${f(v.spearman, 2)} · topp-20-överlapp ${f(v.top20_overlap * 100)} %`}
+              value={`ρ ${f(v.spearman, 2)} · ${t("topp-20-överlapp")} ${f(v.top20_overlap * 100)} %`}
             />
           ))}
           <p className={cn(NOTE, "mt-1")}>
@@ -345,13 +345,13 @@ function KnownSites({ plants, settings }: { plants: Plant[]; settings: ViewSetti
               value={
                 p ? (
                   r ? (
-                    `rang ${r} · P ${f(pk(p, settings.k) * 100)} %`
+                    `${t("rang")} ${r} · P ${f(pk(p, settings.k) * 100)} %`
                   ) : (
-                    KLASS_LABEL[klass(p, settings.k)]
+                    t(KLASS_LABEL[klass(p, settings.k)])
                   )
                 ) : (
                   <span className="font-normal text-muted-foreground">
-                    inte i screeningen (dubblett/ej placerad)
+                    {t("inte i screeningen (dubblett/ej placerad)")}
                   </span>
                 )
               }
@@ -407,7 +407,7 @@ export function InfoSections({
       <KnownSites plants={plants} settings={settings} />
       <details className={SEC}>
         <summary className={SUMMARY}>{t("Så fungerar screeningen")}</summary>
-        <p className={cn(NOTE, "mt-2")}>{f(plants.length)} placerade på en älv.</p>
+        <p className={cn(NOTE, "mt-2")}>{f(plants.length)} {t("placerade på en älv.")}</p>
         <p className={cn(NOTE, "mt-2")}>{t(meta.method)}</p>
       </details>
       <details className={SEC}>

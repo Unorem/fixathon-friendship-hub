@@ -75,7 +75,7 @@ export function FieldPlan({
             {f(p.q10)}–{f(p.q90)}
             {t("); flodbredd ")}
             {f(p.w)} {t(" m (")}
-            {p.ws === "sword" ? t("satellit") : "modellskattad"}
+            {p.ws === "sword" ? t("satellit") : t("modellskattad")}
             {t("); kräver ")}
             {f(p.cr10, 1)}–{f(p.cr90, 1)}
             {t("× flodmedlets specifika flöde. Flödet överstiger den nivå som behövs ≈")}{" "}
@@ -115,7 +115,7 @@ export function FieldPlan({
             </li>
             <li>
               {t(
-                "ADCP-hastighetstransekter i samma zon vid två driftlägen (turbinerna vid hög och låg last). Testa om den djupmedelvärdesbildade hastigheten är &gt; 1,3 m/s under ≥ 50 % av tiden; modellens medianflöde är ",
+                "ADCP-hastighetstransekter i samma zon vid två driftlägen (turbinerna vid hög och låg last). Testa om den djupmedelvärdesbildade hastigheten är > 1,3 m/s under ≥ 50 % av tiden; modellens medianflöde är ",
               )}
               {f(p.q50)} {t(" m³/s och ungefär ")}
               {f(need)} {t(" m³/s behövs för zonen (scenario ×")}
@@ -133,7 +133,7 @@ export function FieldPlan({
               {p.rg ? (
                 <>
                   . <b>{t("Reglerrisk flaggad")}</b> (
-                  {p.t === "HDAM" ? "magasinsverk" : t("låg kapacitetsfaktor")}
+                  {p.t === "HDAM" ? t("magasinsverk") : t("låg kapacitetsfaktor")}
                   {p.cf != null ? t(", kapacitetsfaktor {{0}} %", [f(p.cf * 100)]) : ""})
                 </>
               ) : null}
@@ -164,7 +164,7 @@ export function FieldPlan({
           <p>
             <b>{t("Gå vidare")}</b>{" "}
             {t(
-              " om en sammanhängande zon ≥ 10 × 20 m har djup ≥ 5 m vid 95 %-överskridandenivån och djupmedelvärdesbildad hastighet &gt; 1,3 m/s under ≥ 50 % av tiden. ",
+              " om en sammanhängande zon ≥ 10 × 20 m har djup ≥ 5 m vid 95 %-överskridandenivån och djupmedelvärdesbildad hastighet > 1,3 m/s under ≥ 50 % av tiden. ",
             )}
             <b>{t("Avbryt")}</b> {t(" annars. Screeningen har inte verifierat något av detta.")}
           </p>

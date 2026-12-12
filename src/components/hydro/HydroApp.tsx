@@ -337,7 +337,7 @@ export function HydroApp() {
             <Kpi
               value={f(meta.total - (settings.mastr ? 0 : meta.total_mastr))}
               label={t("Screenade verk")}
-              title={`av dessa är ${f(plants.length)} placerade på en älv`}
+              title={t("av dessa är {{0}} placerade på en älv", [f(plants.length)])}
             />
             <Kpi value={f(candidates)} label={t("Kandidater")} />
             <Kpi

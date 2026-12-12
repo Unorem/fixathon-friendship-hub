@@ -184,15 +184,15 @@ export function RatingControls({
               {t("Pausa efter delkörningen")}
             </button>
           ) : null}
-          {ratings.progress ? <p role="status">{ratings.progress}</p> : null}
+          {ratings.progress ? <p role="status">{t(ratings.progress)}</p> : null}
           {s?.reason ? (
             <p role="alert" className="text-destructive">
-              {s.reason}
+              {t(s.reason)}
             </p>
           ) : null}
           {ratings.error && ratings.error !== s?.reason ? (
             <p role="alert" className="text-destructive">
-              {ratings.error}
+              {t(ratings.error)}
             </p>
           ) : null}
           <p>
