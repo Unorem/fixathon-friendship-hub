@@ -1,0 +1,291 @@
+import { Chat } from "@ai-sdk/react";
+import { useQuery } from "@tanstack/react-query";
+import { DefaultChatTransport, type UIMessage } from "ai";
+import type { FeatureCollection } from "geojson";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+import geoUrl from "@/data/europe.json?url";
+import dataUrl from "@/data/plants.json?url";
+import { f } from "@/lib/hydro/format";
+import { activePlants, expectedSites, isExcluded, klass, pk, ranked } from "@/lib/hydro/model";
+import { payloadSchema, type Plant } from "@/lib/hydro/types";
+import { cn } from "@/lib/utils";
+
+import { AgentPanel, type AgentSession } from "./AgentPanel";
+import { loadChat, savedChatKeys } from "./chat-store";
+import { Controls, Legend } from "./Controls";
+import { DetailPanel } from "./DetailPanel";
+import { FieldPlan } from "./FieldPlan";
+import { EUROPE, MapView, type MapPoint, type MapTarget } from "./MapView";
+import { DEFAULT_SETTINGS, rankSettings, type ViewSettings } from "./settings";
+import { InfoSections, Shortlist } from "./SidePanels";
+
+function isFeatureCollection(v: unknown): v is FeatureCollection {
+  return typeof v === "object" && v !== null && "type" in v && v.type === "FeatureCollection" && "features" in v;
+}
+
+async function fetchJson(url: string): Promise<unknown> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Could not load ${url}`);
+  return res.json();
+}
+
+type AgentScope = { type: "plant"; id: string } | { type: "shortlist" };
+
+const HINT =
+  "Klicka på ett verk på kartan eller i listan. Listan är rankad efter förväntad energi × datakvalitet × isfaktor, inte efter lämplighet.";
+
+function Kpi({ value, label, hi, title }: { value: string; label: string; hi?: boolean; title?: string }) {
+  return (
+    <div
+      title={title}
+      className={cn(
+        "rounded-lg px-2.5 py-0.5 whitespace-nowrap",
+        hi ? "bg-highlight text-highlight-foreground" : "bg-white/10",
+      )}
+    >
+      <b className="block text-base leading-tight">{value}</b>
+      <span className="text-[10.5px] opacity-80">{label}</span>
+    </div>
+  );
+}
+
+export function HydroApp() {
+  const data = useQuery({
+    queryKey: ["hydro-screening"],
+    queryFn: async () => payloadSchema.parse(await fetchJson(dataUrl)),
+    staleTime: Infinity,
+  });
+  const geo = useQuery({
+    queryKey: ["hydro-outline"],
+    queryFn: async () => {
+      const json = await fetchJson(geoUrl);
+      if (!isFeatureCollection(json)) throw new Error("Bad outline");
+      return json;
+    },
+    staleTime: Infinity,
+  });
+
+  const [settings, setSettings] = useState<ViewSettings>(DEFAULT_SETTINGS);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [target, setTarget] = useState<MapTarget>(EUROPE);
+  const [about, setAbout] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
+  const [session, setSession] = useState<AgentSession | null>(null);
+  const [saved, setSaved] = useState<string[]>([]);
+  const chats = useRef(new Map<string, Chat<UIMessage>>());
+  const latestSettings = useRef(settings);
+
+  useEffect(() => {
+    latestSettings.current = settings;
+  }, [settings]);
+  useEffect(() => {
+    setSaved(savedChatKeys());
+  }, []);
+  const refreshSaved = useCallback(() => setSaved(savedChatKeys()), []);
+
+  const all = data.data?.plants;
+  const plants = useMemo(() => (all ? activePlants(all, settings.mastr) : []), [all, settings.mastr]);
+  const countries = useMemo(() => [...new Set(plants.map((p) => p.c))].toSorted(), [plants]);
+  const selected = useMemo(() => plants.find((p) => p.id === selectedId) ?? null, [plants, selectedId]);
+  const top = useMemo(() => ranked(plants, settings), [plants, settings]);
+
+  const points = useMemo<MapPoint[]>(() => {
+    const k = settings.k;
+    return plants
+      .filter(
+        (p) =>
+          (!settings.country || p.c === settings.country) &&
+          (settings.hphs || p.t !== "HPHS") &&
+          (isExcluded(p) ? settings.unsuit : pk(p, k) >= settings.pmin),
+      )
+      .toSorted((a, b) => Number(isExcluded(b)) - Number(isExcluded(a)) || pk(a, k) - pk(b, k))
+      .map((p) => {
+        const cls = klass(p, k);
+        return {
+          id: p.id,
+          lat: p.lat,
+          lon: p.lon,
+          cls,
+          radius: cls === "unsuitable" ? 3 : 4 + Math.min(Math.sqrt(p.e * 40), 9),
+          title: `${p.n} (${p.c})`,
+          sub: `${cls === "unsuitable" ? "utesluten" : `P ${f(pk(p, k) * 100)} %`} · Q50 ${f(p.q50)} m³/s`,
+          selected: p.id === selectedId,
+        };
+      });
+  }, [plants, settings, selectedId]);
+
+  const change = (patch: Partial<ViewSettings>) => {
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    if (patch.country !== undefined) {
+      const inCountry = plants.filter((p) => p.c === next.country);
+      if (next.country && inCountry.length) {
+        const lats = inCountry.map((p) => p.lat);
+        const lons = inCountry.map((p) => p.lon);
+        const padLat = (Math.max(...lats) - Math.min(...lats)) * 0.3 + 0.2;
+        const padLon = (Math.max(...lons) - Math.min(...lons)) * 0.3 + 0.2;
+        setTarget({
+          kind: "bounds",
+          south: Math.min(...lats) - padLat,
+          north: Math.max(...lats) + padLat,
+          west: Math.min(...lons) - padLon,
+          east: Math.max(...lons) + padLon,
+        });
+        if (selected && selected.c !== next.country) setSelectedId(null);
+      } else {
+        setTarget({ ...EUROPE });
+      }
+    }
+  };
+
+  const focusPlant = (id: string) => {
+    const p = plants.find((x) => x.id === id) ?? all?.find((x) => x.id === id);
+    if (!p) return;
+    setSelectedId(id);
+    setTarget({ kind: "point", lat: p.lat, lon: p.lon });
+  };
+
+  const openAgent = async (scope: AgentScope, plant?: Plant) => {
+    const key = scope.type === "plant" ? `plant:${scope.id}` : "shortlist";
+    let chat = chats.current.get(key);
+    if (!chat) {
+      chat = new Chat<UIMessage>({
+        id: key,
+        messages: await loadChat(key),
+        transport: new DefaultChatTransport({
+          api: "/api/agent",
+          body: () => ({ scope, settings: rankSettings(latestSettings.current) }),
+        }),
+      });
+      chats.current.set(key, chat);
+    }
+    const first = plant ? "Analysera den här platsen." : "Analysera undersökningslistan.";
+    setSession({
+      key,
+      chat,
+      title: plant ? plant.n : "Undersökningslistan",
+      subtitle: plant
+        ? `${plant.id} · ${plant.c} · scenario ×${settings.k}`
+        : `${settings.country || "Hela Europa"} · scenario ×${settings.k}`,
+      suggestions: plant
+        ? [first, "Vad är den största osäkerheten här?", "Hur ser grannverken ut?"]
+        : [first, "Vilka tre verk bör mätas först?"],
+    });
+    if (chat.messages.length === 0) void chat.sendMessage({ text: first });
+  };
+
+  if (data.isError) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-6 text-center">
+        <div>
+          <p className="font-semibold">Screeningdatan kunde inte laddas.</p>
+          <button
+            type="button"
+            onClick={() => void data.refetch()}
+            className="mt-3 cursor-pointer rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground"
+          >
+            Försök igen
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const meta = data.data?.meta;
+  const candidates = plants.filter((p) => !isExcluded(p)).length;
+
+  return (
+    <div className="flex min-h-screen flex-col text-sm lg:h-screen">
+      <header className="flex flex-wrap items-center gap-3 bg-deep px-4 py-1.5 text-deep-foreground">
+        <h1 className="text-[17px] font-bold tracking-wide">
+          Hydro-Screen <span className="font-normal opacity-60">Europa</span>
+        </h1>
+        <button
+          type="button"
+          title="Om verktyget"
+          aria-label="Om verktyget"
+          aria-expanded={about}
+          onClick={() => setAbout((v) => !v)}
+          className="size-[22px] cursor-pointer rounded-full border border-white/45 text-xs font-semibold hover:bg-white/15"
+        >
+          i
+        </button>
+        {meta ? (
+          <div className="flex flex-wrap gap-2 lg:ml-auto">
+            <Kpi value={f(meta.total - (settings.mastr ? 0 : meta.total_mastr))} label="Screenade verk" />
+            <Kpi value={f(plants.length)} label="Placerade på en älv" />
+            <Kpi value={f(candidates)} label="Kandidater" />
+            <Kpi
+              hi
+              value={`≈ ${f(expectedSites(plants, 2))}–${f(expectedSites(plants, 5))}`}
+              label="Förväntat lämpliga platser*"
+              title={`Summan av modellerade sannolikheter över alla verk, scenario ×2 till ×5. Inte kalibrerad; ×1 (flödet fördelat över hela flodbredden) ger ${f(expectedSites(plants, 1))}.`}
+            />
+          </div>
+        ) : null}
+      </header>
+      {about ? (
+        <div className="bg-deep-soft px-4 py-2 text-[13px] text-deep-foreground/90">
+          <p className="max-w-[880px]">
+            Screenar befintliga vattenkraftverk efter platser där en hydrokinetisk turbin skulle kunna fungera i älven
+            strax nedströms, och talar om för mätteamet vilka som ska undersökas först. Inget verk kallas ”lämpligt”:
+            djup och hastighet kräver fältmätning.
+          </p>
+        </div>
+      ) : null}
+
+      <main className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[60vh_auto] lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-1">
+        <div className="relative min-h-[420px]">
+          <MapView points={points} geo={geo.data} target={target} tiles={settings.tiles} onSelect={setSelectedId} />
+          <Controls settings={settings} countries={countries} onChange={change} />
+          <Legend />
+          {data.isPending ? (
+            <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/70 text-muted-foreground">
+              Laddar screeningen…
+            </div>
+          ) : null}
+        </div>
+
+        <aside className="flex flex-col border-l border-border bg-card lg:overflow-auto">
+          <div className="border-b border-border px-4 py-3">
+            {selected && meta ? (
+              <DetailPanel
+                plant={selected}
+                fdc={meta.fdc}
+                settings={settings}
+                hasSavedAnalysis={saved.includes(`plant:${selected.id}`)}
+                onPlan={() => setPlanOpen(true)}
+                onAgent={() => void openAgent({ type: "plant", id: selected.id }, selected)}
+              />
+            ) : (
+              <div className="text-muted-foreground">{HINT}</div>
+            )}
+          </div>
+          <Shortlist
+            list={top}
+            settings={settings}
+            selectedId={selectedId}
+            onSelect={focusPlant}
+            onAgent={() => void openAgent({ type: "shortlist" })}
+            hasSavedAnalysis={saved.includes("shortlist")}
+          />
+          {meta ? <InfoSections plants={plants} settings={settings} meta={meta} /> : null}
+        </aside>
+      </main>
+
+      {planOpen && selected && meta ? (
+        <FieldPlan plant={selected} fdc={meta.fdc} settings={settings} onClose={() => setPlanOpen(false)} />
+      ) : null}
+      {session ? (
+        <AgentPanel
+          key={session.key}
+          session={session}
+          onClose={() => setSession(null)}
+          onSelectPlant={focusPlant}
+          onSaved={refreshSaved}
+        />
+      ) : null}
+    </div>
+  );
+}

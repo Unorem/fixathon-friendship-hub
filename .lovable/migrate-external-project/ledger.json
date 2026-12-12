@@ -1,0 +1,10 @@
+[
+  {"capability": "code", "source": "app/template.html (single-file Leaflet app)", "outcome": "rebuilt as React routes and components", "status": "verified", "next_action": null},
+  {"capability": "records", "source": "app/index.html inlined screening payload (6,687 plants) and Europe outline", "outcome": "copied to src/data as static files", "status": "verified", "next_action": null},
+  {"capability": "schema", "source": "none (no database)", "outcome": "not applicable", "status": "verified", "next_action": null},
+  {"capability": "auth identities", "source": "none", "outcome": "not applicable", "status": "verified", "next_action": null},
+  {"capability": "external providers", "source": "OpenStreetMap tiles (optional background)", "outcome": "preserved", "status": "unverified", "next_action": "toggle the street map once in the preview"},
+  {"capability": "data pipeline", "source": "pipeline/*.py (offline Python)", "outcome": "not migrated; it runs outside the website and produced the data file", "status": "accepted", "next_action": "re-export the data file when the pipeline is rerun"},
+  {"capability": "price ranking", "source": "optional price zones (no price data in the archive)", "outcome": "left out, as the source hides it without data", "status": "accepted", "next_action": "add when prices_monthly data exists"},
+  {"capability": "AI agent", "source": "new request", "outcome": "built on the Lovable AI Gateway", "status": "verified", "next_action": null}
+]

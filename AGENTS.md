@@ -45,3 +45,11 @@ Common findings:
   handler.
 - Component defined inside a component: move it to module level.
 - File over 600 lines: move a component, hook or helper into its own file.
+
+## Hydro-Screen
+
+- Screening data is the static export in `src/data/plants.json`; the browser fetches it by `?url` and the server reads it by `?raw` in `src/lib/hydro/data.server.ts`. Why: one source for the map and the agent, and no giant inferred JSON type.
+- Ranking and classification live only in `src/lib/hydro/model.ts`, used by both the screen and the agent's tools. Why: the agent must see the same list as the user.
+- The agent endpoint is `src/routes/api/agent.ts`: Gateway `streamResponse` events adapted to the AI SDK UI message stream; the server looks plants up itself and never trusts plant data from the client.
+- `src/components/ai-elements/prompt-input.tsx` and `tool.tsx` are trimmed copies of the AI Elements registry files (text only, no shiki code block). Why: the full copies break the lint rules; do not reinstall over them.
+- Leaflet is imported dynamically inside an effect in `MapView.tsx`. Why: it touches `window` at import and the page is server-rendered.

@@ -1,0 +1,126 @@
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { f, KLASS_LABEL } from "@/lib/hydro/format";
+import { iceFactor, iceFreeShare, klass, neededFlow, pk } from "@/lib/hydro/model";
+import type { Fdc, Plant } from "@/lib/hydro/types";
+
+import { ACT_BUTTON } from "./bits";
+import { IceText } from "./DetailPanel";
+import { FdcChart, fdcShare } from "./FdcChart";
+import type { ViewSettings } from "./settings";
+
+const H3 = "mt-3.5 mb-1 text-sm font-semibold";
+
+/** Printable survey plan for one plant, filled from the model numbers with a fixed template. */
+export function FieldPlan({
+  plant: p,
+  fdc,
+  settings,
+  onClose,
+}: {
+  plant: Plant;
+  fdc: Fdc;
+  settings: ViewSettings;
+  onClose: () => void;
+}) {
+  const k = settings.k;
+  const need = neededFlow(p, k);
+  const ia = iceFactor(p, settings);
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
+      <DialogContent className="print-sheet max-h-[90vh] max-w-[760px] overflow-auto text-sm">
+        <div className="no-print flex justify-end gap-1 pr-6">
+          <button type="button" className={ACT_BUTTON} onClick={() => window.print()}>
+            Skriv ut / spara som PDF
+          </button>
+        </div>
+        <DialogTitle className="text-xl">
+          Fältplan: {p.n} ({p.c})
+        </DialogTitle>
+        <DialogDescription>
+          {p.id} · {p.t} · {f(p.mw)} MW · genererad ur modelltal med en fast mall, ska granskas av en hydrograf
+        </DialogDescription>
+
+        <div>
+          <h3 className={H3}>Varför det här verket</h3>
+          <p>
+            Screeningens bedömning: <b>{KLASS_LABEL[klass(p, k)]}</b>, {f(pk(p, k) * 100)} % modellerad chans att
+            flödes- och geometrikriterierna kan uppfyllas (scenario ×{k}). Medianflöde {f(p.q50)} m³/s (p10–p90{" "}
+            {f(p.q10)}–{f(p.q90)}); flodbredd {f(p.w)} m ({p.ws === "sword" ? "satellit" : "modellskattad"}); kräver{" "}
+            {f(p.cr10, 1)}–{f(p.cr90, 1)}× flodmedlets specifika flöde. Flödet överstiger den nivå som behövs ≈{" "}
+            {f(fdcShare(p, fdc, k))} % av tiden (modellerad varaktighetskurva).
+          </p>
+          <FdcChart plant={p} fdc={fdc} k={k} className="my-1.5 block h-auto w-full max-w-[440px]" />
+
+          <h3 className={H3}>Mätningar, i ordning</h3>
+          <ol className="list-decimal space-y-1 pl-5">
+            <li>
+              Skrivbordskontroll (1 h): lokalisera det verkliga utloppet/utloppskanalen i flygbilder; verkets punkt
+              ligger {f(p.sd)} m från den modellerade flodsträckan
+              {p.sr > 3
+                ? ` och flödet är oklart (×${f(p.sr, 1)}) mellan sträckor, så bekräfta vilken älv verket mynnar i`
+                : ""}
+              .
+            </li>
+            <li>
+              Djupmätning (ekolod/multibeam) över första kilometern nedströms utloppet: tvärsnitt var ~50–100 m. Leta
+              efter en sammanhängande zon ≥ 10 × 20 m med djup ≥ 5 m{" "}
+              <b>vid den vattennivå som överskrids 95 % av tiden</b>. Mät vid känt vattenstånd och korrigera med
+              pegel/avbördningskurva (modellerat lågflöde här: {f(p.q95)} m³/s).
+            </li>
+            <li>
+              ADCP-hastighetstransekter i samma zon vid två driftlägen (turbinerna vid hög och låg last). Testa om den
+              djupmedelvärdesbildade hastigheten är &gt; 1,3 m/s under ≥ 50 % av tiden; modellens medianflöde är{" "}
+              {f(p.q50)} m³/s och ungefär {f(need)} m³/s behövs för zonen (scenario ×{k}).
+            </li>
+            <li>
+              Be driftansvarig om timvis vattenföring/produktion (turbinflödesserie) för att kvantifiera hur ofta
+              utloppet faktiskt strömmar
+              {p.qt ? ` (dimensionerande turbinflöde ≈ ${f(p.qt)} m³/s ur kapacitet och fallhöjd)` : ""}
+              {p.rg ? (
+                <>
+                  . <b>Reglerrisk flaggad</b> ({p.t === "HDAM" ? "magasinsverk" : "låg kapacitetsfaktor"}
+                  {p.cf != null ? `, kapacitetsfaktor ${f(p.cf * 100)} %` : ""})
+                </>
+              ) : null}
+              .
+            </li>
+            <li>
+              <b>Vinter och is:</b> <IceText plant={p} />.{" "}
+              {p.ip && p.ip[0] < 0.9
+                ? `Kontrollera i satellitbilder (Sentinel-2/Landsat) för december–mars om utloppet och zonen är isfria. Fråga driftansvarig hur många dagar per år utloppet har is eller skräp, och om bottenis (frazil) förekommer. Fråga också vilken elproduktion verket har på vintern. Rangordningen har dragit av ≈ ${f((1 - ia) * 100)} % för isrisk (antagande ”isfri andel vid kraftig is” = ${f(iceFreeShare(settings.iceFreePct) * 100)} %). `
+                : "Isrisken är låg enligt klassen, men bekräfta med en bild från vintern. "}
+              {p.isrc === "m" ? (
+                <>
+                  <b>Obs:</b> isklassen är förutsagd ur läge, inte uppmätt.
+                </>
+              ) : null}
+            </li>
+            <li>
+              Begränsningar som screeningen inte bedömer: skräp/sediment, Natura 2000 och fiskpassage,
+              ägande/tillstånd, uppdämningseffekt på verkets fallhöjd, elprisets säsongsprofil.
+            </li>
+          </ol>
+
+          <h3 className={H3}>Beslutsregel</h3>
+          <p>
+            <b>Gå vidare</b> om en sammanhängande zon ≥ 10 × 20 m har djup ≥ 5 m vid 95 %-överskridandenivån och
+            djupmedelvärdesbildad hastighet &gt; 1,3 m/s under ≥ 50 % av tiden. <b>Avbryt</b> annars. Screeningen har
+            inte verifierat något av detta.
+          </p>
+
+          <h3 className={H3}>Största osäkerheter</h3>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Koncentrationsfaktor för flödet (antagen ×{k})</li>
+            <li>
+              Breddkälla:{" "}
+              {p.ws === "sword"
+                ? "satellitmätt flodbredd (medel för sträckan, inte utloppskanalen)"
+                : "modellskattad bredd (extrapolering)"}
+            </li>
+            <li>Modellerat flödesfel och vilken flodsträcka verket ligger på</li>
+          </ul>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
