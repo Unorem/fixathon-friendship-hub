@@ -24,3 +24,5 @@
 - [x] Gatukarta som förvald kartvy (Oliver)
 
 - [x] Språkval svenska/engelska för appen och AI-svaren (Uno)
+
+- [x] UI-only cleanup: three KPI chips, clear map, compact selection card; desktop and narrow layouts verified

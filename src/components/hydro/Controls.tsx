@@ -1,9 +1,11 @@
 import { useLanguage } from "./LanguageProvider";
-import { Maximize2 } from "lucide-react";
+import { Info, Maximize2 } from "lucide-react";
 
 import { SCENARIO_HINT, SCENARIO_LABEL } from "@/lib/hydro/format";
 import { SCENARIOS } from "@/lib/hydro/types";
 import { cn } from "@/lib/utils";
+
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import type { ViewSettings } from "./settings";
 
@@ -11,22 +13,28 @@ const LABEL = "mt-1.5 mb-0.5 block text-[12.5px] text-muted-foreground";
 const NUMBER =
   "ml-1 w-16 rounded-md border border-border bg-card px-1.5 py-0.5 text-[12.5px] text-foreground";
 
-/** Scenario switch and filters, floating over the map. */
+/** Existing controls grouped for the selection card. */
 export function Controls({
   settings,
   countries,
   onChange,
+  section,
 }: {
+  section: "scenario" | "selection" | "ice";
   settings: ViewSettings;
   countries: string[];
   onChange: (patch: Partial<ViewSettings>) => void;
 }) {
   const { t, f } = useLanguage();
   return (
-    <div className="panel-float w-[308px] max-w-full shrink-0 self-start px-3.5 py-3">
-      <h3 className="mb-2 font-display text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+    <div>
+      {section === "scenario" ? <>
+      <div className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">
         {t("Hur mycket kan fåran koncentrera flödet?")}
-      </h3>
+        <TooltipProvider><Tooltip><TooltipTrigger asChild>
+          <button type="button" aria-label={t("Om scenariot")} className="rounded p-0.5 focus-visible:ring-2 focus-visible:ring-ring"><Info className="size-3.5" /></button>
+        </TooltipTrigger><TooltipContent className="max-w-72">{t(SCENARIO_HINT[settings.k])}</TooltipContent></Tooltip></TooltipProvider>
+      </div>
       <div className="mb-1.5 flex gap-0.5 rounded-lg bg-muted p-0.5">
         {SCENARIOS.map((k) => (
           <button
@@ -45,8 +53,25 @@ export function Controls({
           </button>
         ))}
       </div>
-      <p className="mt-0.5 mb-2 text-xs text-muted-foreground">{t(SCENARIO_HINT[settings.k])}</p>
+      <div className="mt-2 flex items-center gap-3"><label className="text-xs text-muted-foreground" htmlFor="cty">
+        {t("Land")}
+      </label>
+      <select
+        id="cty"
+        value={settings.country}
+        onChange={(e) => onChange({ country: e.target.value })}
+        className="min-w-0 flex-1 rounded-lg border border-border bg-card px-2 py-1 text-[13px]"
+      >
+        <option value="">{t("Hela Europa")}</option>
+        {countries.map((c) => (
+          <option key={c} value={c}>
+            {c}
+          </option>
+        ))}
+      </select></div>
+      </> : null}
 
+      {section === "selection" ? <>
       <label className={LABEL} htmlFor="pmin">
         {t("Dölj verk under ")}
         <b>{f(settings.pmin * 100)} %</b> {t(" sannolikhet")}
@@ -62,27 +87,6 @@ export function Controls({
         className="w-full accent-primary"
       />
 
-      <label className={LABEL} htmlFor="cty">
-        {t("Land")}
-      </label>
-      <select
-        id="cty"
-        value={settings.country}
-        onChange={(e) => onChange({ country: e.target.value })}
-        className="w-full rounded-lg border border-border bg-card px-2 py-1.5 text-[13px]"
-      >
-        <option value="">{t("Hela Europa")}</option>
-        {countries.map((c) => (
-          <option key={c} value={c}>
-            {c}
-          </option>
-        ))}
-      </select>
-
-      <details className="mt-1.5">
-        <summary className="cursor-pointer text-[12.5px] font-semibold text-primary">
-          {t("Fler val")}
-        </summary>
         <label className={LABEL}>
           <input
             type="checkbox"
@@ -107,6 +111,8 @@ export function Controls({
           />{" "}
           {t("inkludera små tyska verk (MaStR; osäker position, saknar fallhöjd)")}
         </label>
+      </> : null}
+      {section === "ice" ? <>
         <label className={LABEL}>
           <input
             type="checkbox"
@@ -127,7 +133,7 @@ export function Controls({
             className={NUMBER}
           />
         </label>
-      </details>
+      </> : null}
     </div>
   );
 }

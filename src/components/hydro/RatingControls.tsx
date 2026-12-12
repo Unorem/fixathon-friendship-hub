@@ -1,6 +1,6 @@
 import { useLanguage } from "./LanguageProvider";
 import { useState } from "react";
-import { BrainCircuit, Play, SlidersHorizontal, Square } from "lucide-react";
+import { BrainCircuit, Play, Square } from "lucide-react";
 import {
   RATING_NOTICE,
   RATING_TOP_DEFAULT,
@@ -15,13 +15,15 @@ export function RatingControls({
   onWeight,
   candidates,
   ratings,
+  mode = "advanced",
 }: {
+  mode?: "advanced" | "assessment";
   weight: number;
   onWeight: (value: number) => void;
   candidates: number;
   ratings: RatingsState;
 }) {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState(false);
   const s = ratings.snapshot;
@@ -36,42 +38,9 @@ export function RatingControls({
   return (
     <section
       aria-label={t("Modell och AI")}
-      className="panel-float w-[284px] max-w-full shrink-0 self-start px-3.5 py-3"
+      className="text-xs"
     >
-      <h3 className="mb-2 flex items-center gap-2 font-display text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-        <SlidersHorizontal className="size-3.5" /> {t(" Vad ska styra betyget?")}
-      </h3>
-      <div className="mb-2 grid grid-cols-2 gap-1.5 text-xs">
-        <div className="rounded-lg bg-primary/10 px-2.5 py-2 text-primary">
-          {t("Modell ")}
-          <b className="float-right">{100 - weight} %</b>
-        </div>
-        <div className="rounded-lg bg-ember/10 px-2.5 py-2 text-foreground">
-          {t("AI ")}
-          <b className="float-right">{weight} %</b>
-        </div>
-      </div>
-      <label htmlFor="ai-weight" className="sr-only">
-        {t("AI:s andel av betyget")}
-      </label>
-      <input
-        id="ai-weight"
-        type="range"
-        min={0}
-        max={100}
-        step={5}
-        value={weight}
-        aria-valuetext={
-          language === "en"
-            ? `${100 - weight} percent model, ${weight} percent AI`
-            : `${100 - weight} procent modell, ${weight} procent AI`
-        }
-        onChange={(e) => onWeight(Number(e.target.value))}
-        className="w-full accent-ember"
-      />
-      <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-        {t("Viktat prioriteringsbetyg 0–100, inte sannolikhet. Reglaget gör inga AI-anrop.")}
-      </p>
+      {mode === "advanced" ? <><WeightControl weight={weight} onWeight={onWeight} id="ai-weight" /><p className="mt-1 text-xs text-muted-foreground">{t("Viktat prioriteringsbetyg 0–100, inte sannolikhet. Reglaget gör inga AI-anrop.")}</p></> : null}
       <div
         role="status"
         className="mt-2 rounded-lg border border-border bg-muted px-2.5 py-2 text-xs"
@@ -91,7 +60,7 @@ export function RatingControls({
           </p>
         ) : null}
       </div>
-      <details className="mt-2">
+      {mode === "assessment" ? <details open className="mt-2">
         <summary className="cursor-pointer text-xs font-semibold text-primary">
           {t("AI-bedöm toppkandidater")}
         </summary>
@@ -227,7 +196,7 @@ export function RatingControls({
             )}
           </p>
         </div>
-      </details>
+      </details> : null}
       {ratings.loadError ? (
         <p className="mt-2 text-xs text-destructive">
           {t("AI-betygen kunde inte hämtas.")}{" "}
@@ -236,7 +205,7 @@ export function RatingControls({
           </button>
         </p>
       ) : null}
-      <details className="mt-2 text-[11px] text-muted-foreground">
+      {mode === "advanced" ? <details className="mt-2 text-xs text-muted-foreground">
         <summary className="cursor-pointer">{t("Hur räknas betyget?")}</summary>
         <p className="mt-1">
           {t(
@@ -249,7 +218,33 @@ export function RatingControls({
           {weight} {t(" %. Modellens P och kartfärger lämnas oförändrade.")}
         </p>
         <p className="mt-1">{t(RATING_NOTICE)}</p>
-      </details>
+      </details> : null}
     </section>
   );
+}
+
+/** One weighting control, reused in the compact row and advanced options. */
+export function WeightControl({ weight, onWeight, id }: { weight: number; onWeight: (value: number) => void; id: string }) {
+  const { t, language } = useLanguage();
+  return <div>
+    <p className="text-xs font-medium">{t("Modell ")}{100 - weight} % · {t("AI ")}{weight} %</p>
+      <label htmlFor={id} className="sr-only">
+        {t("AI:s andel av betyget")}
+      </label>
+      <input
+        id={id}
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={weight}
+        aria-valuetext={
+          language === "en"
+            ? `${100 - weight} percent model, ${weight} percent AI`
+            : `${100 - weight} procent modell, ${weight} procent AI`
+        }
+        onChange={(e) => onWeight(Number(e.target.value))}
+        className="w-full accent-ember"
+      />
+  </div>;
 }

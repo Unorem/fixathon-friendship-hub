@@ -380,7 +380,7 @@ export function InfoSections({
   settings: ViewSettings;
   meta: Meta;
 }) {
-  const { t } = useLanguage();
+  const { t, f } = useLanguage();
   return (
     <>
       <div className={SEC}>
@@ -407,6 +407,7 @@ export function InfoSections({
       <KnownSites plants={plants} settings={settings} />
       <details className={SEC}>
         <summary className={SUMMARY}>{t("Så fungerar screeningen")}</summary>
+        <p className={cn(NOTE, "mt-2")}>{f(plants.length)} placerade på en älv.</p>
         <p className={cn(NOTE, "mt-2")}>{t(meta.method)}</p>
       </details>
       <details className={SEC}>

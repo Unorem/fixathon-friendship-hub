@@ -35,14 +35,15 @@ import { AnalysisDrawer } from "./AnalysisDrawer";
 import { AgentMark } from "./bits";
 import { CandidatePanel } from "./CandidatePanel";
 import { loadChat, savedChatKeys } from "./chat-store";
-import { Controls, Legend, MapTools } from "./Controls";
+import { Legend, MapTools } from "./Controls";
 import { DetailPanel } from "./DetailPanel";
 import { FieldPlan } from "./FieldPlan";
 import { EUROPE, MapView, type MapPoint, type MapTarget } from "./MapView";
 import { DEFAULT_SETTINGS, rankSettings, type ViewSettings } from "./settings";
 import { InfoSections, Shortlist } from "./SidePanels";
 import { usePlantAnalysis } from "./use-analysis";
-import { RatingControls } from "./RatingControls";
+import { SelectionCard } from "./SelectionCard";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useRatings } from "./use-ratings";
 import { LanguageSelector } from "./LanguageProvider";
 
@@ -80,10 +81,10 @@ function Kpi({
 }) {
   const { t } = useLanguage();
   return (
-    <div
-      title={t(title)}
+    <TooltipProvider><Tooltip><TooltipTrigger asChild><button
+      type="button"
       className={cn(
-        "rounded-xl px-3 py-1.5 whitespace-nowrap",
+        "rounded-xl px-3 py-1.5 text-left whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring",
         hi
           ? "bg-highlight text-highlight-foreground shadow-sm"
           : "bg-deep-foreground/10 ring-1 ring-deep-foreground/10",
@@ -91,7 +92,7 @@ function Kpi({
     >
       <b className="tabular block font-display text-lg leading-tight font-semibold">{value}</b>
       <span className="text-[11px] opacity-80">{t(label)}</span>
-    </div>
+    </button></TooltipTrigger>{title ? <TooltipContent>{title}</TooltipContent> : null}</Tooltip></TooltipProvider>
   );
 }
 
@@ -306,7 +307,7 @@ export function HydroApp() {
   const candidates = plants.filter((p) => !isExcluded(p)).length;
 
   return (
-    <div className="flex min-h-screen flex-col text-sm lg:h-screen">
+    <div className="flex min-h-screen flex-col text-sm min-[900px]:h-screen">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-deep bg-header px-5 py-2.5 text-deep-foreground">
         <LanguageSelector />
         <div className="flex items-center gap-2.5">
@@ -336,8 +337,8 @@ export function HydroApp() {
             <Kpi
               value={f(meta.total - (settings.mastr ? 0 : meta.total_mastr))}
               label={t("Screenade verk")}
+              title={`av dessa är ${f(plants.length)} placerade på en älv`}
             />
-            <Kpi value={f(plants.length)} label={t("Placerade på en älv")} />
             <Kpi value={f(candidates)} label={t("Kandidater")} />
             <Kpi
               hi
@@ -361,7 +362,7 @@ export function HydroApp() {
         </div>
       ) : null}
 
-      <main className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[60vh_auto] lg:grid-cols-[minmax(0,1fr)_430px] lg:grid-rows-1">
+      <main className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[max(420px,60vh)_auto] min-[900px]:grid-cols-[minmax(0,1fr)_430px] min-[900px]:grid-rows-1">
         <div className="relative min-h-[420px]">
           <MapView
             points={points}
@@ -371,15 +372,6 @@ export function HydroApp() {
             selected={ring}
             onSelect={setSelectedId}
           />
-          <div className="absolute top-3 left-3 z-10 flex max-h-[calc(100%-140px)] max-w-[calc(100%-24px)] flex-col gap-3 overflow-auto sm:flex-row">
-            <Controls settings={settings} countries={countries} onChange={change} />
-            <RatingControls
-              weight={settings.aiWeight}
-              onWeight={(aiWeight) => change({ aiWeight })}
-              candidates={candidateCount}
-              ratings={ratings}
-            />
-          </div>
           <Legend />
           <MapTools
             tiles={settings.tiles}
@@ -393,7 +385,8 @@ export function HydroApp() {
           ) : null}
         </div>
 
-        <aside className="flex flex-col border-l border-border bg-card shadow-[-8px_0_24px_-16px_var(--deep)] lg:overflow-auto">
+        <aside className="flex flex-col border-l border-border bg-card shadow-[-8px_0_24px_-16px_var(--deep)] min-[900px]:overflow-auto">
+          <SelectionCard settings={settings} countries={countries} onChange={change} candidates={candidateCount} ratings={ratings} />
           <div className="border-b border-border px-5 py-4">
             {selected && meta ? (
               <CandidatePanel
