@@ -93,6 +93,67 @@ export type Database = {
         }
         Relationships: []
       }
+      hydro_review_batches: {
+        Row: {
+          created_at: string
+          id: string
+          operations: NonNullable<Json>
+          paused: boolean
+          reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          operations: NonNullable<Json>
+          paused?: boolean
+          reason?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          operations?: NonNullable<Json>
+          paused?: boolean
+          reason?: string | null
+        }
+        Relationships: []
+      }
+      hydro_review_operations: {
+        Row: {
+          batch_id: string
+          key: string
+          reason: string | null
+          run: Json | null
+          started_at: string
+          state: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_id: string
+          key: string
+          reason?: string | null
+          run?: Json | null
+          started_at?: string
+          state: string
+        }
+        Update: {
+          batch_id?: string
+          key?: string
+          reason?: string | null
+          run?: Json | null
+          started_at?: string
+          state?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hydro_review_operations_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "hydro_review_batches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -119,6 +180,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_hydro_review: {
+        Args: { batch: string; operation: string }
+        Returns: Json
+      }
       finish_hydro_rating: {
         Args: {
           p_credits: number
@@ -131,6 +196,15 @@ export type Database = {
           p_version: string
         }
         Returns: boolean
+      }
+      finish_hydro_review: {
+        Args: {
+          batch: string
+          failure?: string
+          operation: string
+          result: Json
+        }
+        Returns: undefined
       }
       hydro_rating_snapshot: { Args: { p_version: string }; Returns: Json }
       release_hydro_rating_batch: {

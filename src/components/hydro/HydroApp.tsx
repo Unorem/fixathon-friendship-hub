@@ -40,6 +40,7 @@ import { EUROPE, MapView, type MapPoint, type MapTarget } from "./MapView";
 import { DEFAULT_SETTINGS, rankSettings, type ViewSettings } from "./settings";
 import { InfoSections, Shortlist } from "./SidePanels";
 import { usePlantAnalysis } from "./use-analysis";
+import { ReviewBatch } from "./ReviewBatch";
 import { SelectionCard } from "./SelectionCard";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { LanguageSelector } from "./LanguageProvider";
@@ -377,6 +378,7 @@ export function HydroApp() {
             {selected && meta ? (
               <CandidatePanel
                 plant={selected}
+                settings={forAnalysis}
                 session={candidateSession}
                 onScreening={() => setScreeningOpen(true)}
                 onPlan={() => setPlanOpen(true)}
@@ -391,6 +393,7 @@ export function HydroApp() {
               </div>
             )}
           </div>
+          <div className="px-5"><ReviewBatch key={`${JSON.stringify(forAnalysis)}|${language}`} settings={forAnalysis} disabled={analysis.running || analysis.busyElsewhere !== null} /></div>
           <Shortlist
             list={top}
             settings={settings}

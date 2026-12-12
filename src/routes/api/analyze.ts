@@ -15,6 +15,7 @@ import {
   enforceSources,
   runCredits,
   type AnalyzeEvent,
+  type AnalysisRun,
 } from "@/lib/hydro/analysis";
 import {
   ANALYSIS_JSON_SCHEMA,
@@ -27,7 +28,13 @@ import { rankSettingsSchema } from "@/lib/hydro/types";
 import { responseLanguage } from "@/lib/hydro/i18n";
 import { AIRefusal, assertResponseAllowed } from "@/lib/hydro/ai-response";
 
+import { activePlants, ranked } from "@/lib/hydro/model";
+import { analysisCacheKey } from "@/lib/hydro/review";
+import { claimReview, completedReviews, createReviewBatch, finishReview } from "@/lib/hydro/review-queue.server";
+
+const prepareSchema = z.object({ action: z.literal("prepare"), settings: rankSettingsSchema, language: z.enum(["sv", "en"]).default("sv") });
 const bodySchema = z.object({
+  batchId: z.uuid().optional(),
   language: z.enum(["sv", "en"]).default("sv"),
   id: z.string().max(40),
   settings: rankSettingsSchema,
@@ -55,15 +62,35 @@ export const Route = createFileRoute("/api/analyze")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const parsed = bodySchema.safeParse(await request.json().catch(() => null));
+        const input: unknown = await request.json().catch(() => null);
+        const prepare = prepareSchema.safeParse(input);
+        if (prepare.success) {
+          const { settings, language } = prepare.data;
+          const top = ranked(activePlants(getScreening().payload.plants, settings.mastr), settings).slice(0, 25);
+          const items = await Promise.all(top.map(async (p) => ({ id: p.id, name: p.n, cacheKey: analysisCacheKey(p.id, settings, "standard", language), dossierHash: await hashDossier(buildDossier(p, settings)) })));
+          const keys = items.map((i) => `${i.cacheKey}|${ANALYSIS_MODELS.standard.id}|${i.dossierHash}`);
+          const cached = await completedReviews(keys);
+          const batchId = await createReviewBatch(keys);
+          const hydrated = items.map((item) => { const run = cached.get(`${item.cacheKey}|${ANALYSIS_MODELS.standard.id}|${item.dossierHash}`); return { ...item, ...(run ? { run } : {}) }; });
+          return Response.json({ batchId, items: hydrated }, { headers: { "cache-control": "no-store" } });
+        }
+        const parsed = bodySchema.safeParse(input);
         if (!parsed.success) return new Response("Invalid request", { status: 400 });
-        const { id, settings, tier, cacheKey, language } = parsed.data;
+        const { id, settings, tier, cacheKey, language, batchId } = parsed.data;
         const plant = getScreening().byId.get(id);
         if (!plant) return new Response("Unknown plant", { status: 404 });
 
         const dossier = buildDossier(plant, settings);
         const model = ANALYSIS_MODELS[tier];
+        const dossierHash = await hashDossier(dossier);
+        const operation = `${analysisCacheKey(id, settings, tier, language)}|${model.id}|${dossierHash}`;
         const encoder = new TextEncoder();
+        if (batchId) {
+          if (tier !== "standard" || cacheKey !== analysisCacheKey(id, settings, tier, language)) return new Response("Invalid batch", { status: 400 });
+          const claim = await claimReview(batchId, operation);
+          if (claim.state === "completed" && claim.run) return new Response(`${JSON.stringify({ type: "result", run: claim.run, reused: true })}\n`, { headers: { "content-type": "application/x-ndjson", "cache-control": "no-store" } });
+          if (claim.state !== "claimed") return new Response(`${JSON.stringify({ type: "error", message: claim.reason ?? "Granskningen är pausad.", code: 409 })}\n`, { headers: { "content-type": "application/x-ndjson" } });
+        }
 
         const body = new ReadableStream<Uint8Array>({
           async start(controller) {
@@ -137,14 +164,13 @@ export const Route = createFileRoute("/api/analyze")({
               const result = analysisSchema.safeParse(json);
               if (!result.success) {
                 console.error("analyze: answer did not match the schema", result.error.issues[0]);
+                if (batchId) await finishReview(batchId, operation, null, "Analysmotorn gav ett ofullständigt svar.");
                 send({
                   type: "error",
                   message: "Analysmotorn gav ett ofullständigt svar. Inget visas. Försök igen.",
                 });
               } else {
-                send({
-                  type: "result",
-                  run: {
+                const run: AnalysisRun = {
                     schemaVersion: ANALYSIS_VERSION,
                     language,
                     runId: crypto.randomUUID(),
@@ -154,18 +180,21 @@ export const Route = createFileRoute("/api/analyze")({
                     tier,
                     model: model.id,
                     cacheKey,
-                    dossierHash: await hashDossier(dossier),
+                    dossierHash,
                     searches,
                     inputTokens,
                     outputTokens,
                     credits: runCredits(tier, inputTokens, outputTokens),
                     dossier,
                     result: enforceSources(result.data, searches, retrievedUrls),
-                  },
-                });
+                  };
+                if (batchId) await finishReview(batchId, operation, run);
+                send({ type: "result", run });
               }
             } catch (error) {
-              if (!request.signal.aborted) send({ type: "error", message: errorText(error) });
+              const message = errorText(error);
+              if (batchId) await finishReview(batchId, operation, null, message);
+              if (!request.signal.aborted) send({ type: "error", message, code: error instanceof GatewayError ? error.httpStatus : 0 });
             }
             controller.close();
           },

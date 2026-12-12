@@ -88,8 +88,8 @@ export type AnalysisRun = z.infer<typeof runSchema>;
 
 export const analyzeEventSchema = z.union([
   z.object({ type: z.literal("progress"), text: z.string() }),
-  z.object({ type: z.literal("error"), message: z.string() }),
-  z.object({ type: z.literal("result"), run: runSchema }),
+  z.object({ type: z.literal("error"), message: z.string(), code: z.number().optional() }),
+  z.object({ type: z.literal("result"), run: runSchema, reused: z.boolean().optional() }),
 ]);
 
 export type AnalyzeEvent = z.infer<typeof analyzeEventSchema>;

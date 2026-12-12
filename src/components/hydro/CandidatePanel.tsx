@@ -2,14 +2,16 @@ import { useLanguage } from "./LanguageProvider";
 import { ArrowRight, ClipboardList, ListChecks, Telescope } from "lucide-react";
 
 import { Shimmer } from "@/components/ai-elements/shimmer";
-import type { Plant } from "@/lib/hydro/types";
+import type { Plant, RankSettings } from "@/lib/hydro/types";
 
 import { AgentPanel, type AgentSession } from "./AgentPanel";
+import { ReviewStatus } from "./ReviewStatus";
 import { ACT_BUTTON, AgentMark } from "./bits";
 
 /** The concise AI-first landing view; screening remains a separate, unchanged view. */
 export function CandidatePanel({
   plant,
+  settings,
   session,
   onScreening,
   onPlan,
@@ -18,6 +20,7 @@ export function CandidatePanel({
   onSaved,
 }: {
   plant: Plant;
+  settings: RankSettings;
   session: AgentSession | null;
   onScreening: () => void;
   onPlan: () => void;
@@ -35,6 +38,7 @@ export function CandidatePanel({
       <p className="mt-1 text-xs text-muted-foreground">
         {plant.id} · {plant.c} {t(" · scenario i screeninginställningarna")}
       </p>
+      <ReviewStatus plant={plant} settings={settings} />
       {session ? (
         <AgentPanel
           key={session.key}

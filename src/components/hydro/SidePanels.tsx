@@ -8,6 +8,7 @@ import { DEFAULT_SURVEY_COST, MIN_SURVEY_COST, knownSiteIds, surveyCost } from "
 import { cn } from "@/lib/utils";
 
 import { ACT_BUTTON, AgentMark, Box, Chip, SectionTitle, Stat } from "./bits";
+import { ReviewStatus } from "./ReviewStatus";
 import type { ViewSettings } from "./settings";
 
 const SUMMARY =
@@ -103,7 +104,7 @@ export function Shortlist({
           {list.slice(0, 15).map((p, i) => (
             <tr
               key={p.id}
-              onClick={() => onSelect(p.id)}
+              onClick={(event) => { if (event.target instanceof Element && event.target.closest("details, a")) return; onSelect(p.id); }}
               className={cn(
                 "cursor-pointer transition-colors hover:bg-secondary",
                 selectedId === p.id && "bg-accent",
@@ -116,6 +117,7 @@ export function Shortlist({
                 <button type="button" className="cursor-pointer text-left font-medium">
                   {t(p.n)} <span className="font-normal text-muted-foreground">{p.c}</span>
                 </button>
+                <ReviewStatus plant={p} settings={settings} />
               </td>
               <td className="border-b border-border px-0.5 py-1.5 align-middle">
                 <span

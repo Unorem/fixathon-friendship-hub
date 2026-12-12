@@ -56,5 +56,6 @@ export function saveRun(run: AnalysisRun): AnalysisRun[] {
   } catch {
     // Storage full or blocked: the run still shows, it just is not kept.
   }
+  window.dispatchEvent(new Event("hydro-analysis-saved"));
   return runs;
 }

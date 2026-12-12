@@ -1,31 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ANALYSIS_VERSION, analyzeEventSchema, type AnalysisRun, type AnalysisTier } from "@/lib/hydro/analysis";
+import {  type AnalysisRun, type AnalysisTier } from "@/lib/hydro/analysis";
 import type { Plant, RankSettings } from "@/lib/hydro/types";
 import type { Language } from "@/lib/hydro/i18n";
+
+import { analysisCacheKey } from "@/lib/hydro/review";
+import { requestAnalysis } from "./analysis-request";
 
 import { hasOldAnalysis, loadRuns, saveRun } from "./analysis-store";
 
 const FAILED = "Analysen kunde inte genomföras. Inget resultat sparades. Försök igen.";
-
-/** One run is the same question again when the plant, the settings that shape the dossier and the model match. */
-function cacheKeyOf(
-  plantId: string,
-  s: RankSettings,
-  tier: AnalysisTier,
-  language: Language,
-): string {
-  return [
-    ANALYSIS_VERSION,
-    plantId,
-    `k${s.k}`,
-    `ice${Number(s.ice)}`,
-    s.iceFreePct,
-    `m${Number(s.mastr)}`,
-    tier,
-    ...(language === "en" ? ["en"] : []),
-  ].join("|");
-}
 
 export type PlantAnalysis = {
   runs: AnalysisRun[];
@@ -70,6 +54,9 @@ export function usePlantAnalysis(
     setShownId(saved[0]?.runId ?? null);
     setError(null);
     setFromCache(false);
+    const refresh = () => setRuns(plantId ? loadRuns(plantId).filter((r) => r.language === language) : []);
+    window.addEventListener("hydro-analysis-saved", refresh);
+    return () => window.removeEventListener("hydro-analysis-saved", refresh);
   }, [plantId, language]);
 
   const run = useCallback(
@@ -82,45 +69,12 @@ export function usePlantAnalysis(
       setFromCache(false);
       let failure: string | null = null;
       try {
-        const res = await fetch("/api/analyze", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ id, settings, tier, cacheKey, language }),
-          signal: controller.signal,
-        });
-        if (!res.ok || !res.body) throw new Error(`analyze ${res.status}`);
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = "";
-        let done = false;
-        let finished = false;
-        while (!done) {
-          const chunk = await reader.read();
-          done = chunk.done;
-          buffer += decoder.decode(chunk.value, { stream: !done });
-          const lines = buffer.split("\n");
-          buffer = lines.pop() ?? "";
-          for (const line of lines) {
-            if (!line.trim()) continue;
-            const event = analyzeEventSchema.safeParse(JSON.parse(line));
-            if (!event.success) continue;
-            if (event.data.type === "progress") {
-              const text = event.data.text;
-              setProgress((p) => [...p, text]);
-            } else if (event.data.type === "error") {
-              failure = event.data.message;
-              finished = true;
-            } else {
-              const saved = saveRun(event.data.run).filter((r) => r.language === language);
-              finished = true;
-              if (current.current === `${id}|${language}`) {
-                setRuns(saved);
-                setShownId(event.data.run.runId);
-              }
-            }
-          }
+        const result = await requestAnalysis({ id, settings, tier, cacheKey, language }, controller.signal, (text) => setProgress((p) => [...p, text]));
+        const saved = saveRun(result).filter((r) => r.language === language);
+        if (current.current === `${id}|${language}`) {
+          setRuns(saved);
+          setShownId(result.runId);
         }
-        if (!finished) failure = FAILED;
       } catch {
         if (!controller.signal.aborted) failure = FAILED;
       }
@@ -133,7 +87,7 @@ export function usePlantAnalysis(
   const start = useCallback(
     (tier: AnalysisTier, force = false) => {
       if (!plant || flight) return;
-      const cacheKey = cacheKeyOf(plant.id, settings, tier, language);
+      const cacheKey = analysisCacheKey(plant.id, settings, tier, language);
       const hit = force ? undefined : runs.find((r) => r.cacheKey === cacheKey);
       if (hit) {
         setShownId(hit.runId);

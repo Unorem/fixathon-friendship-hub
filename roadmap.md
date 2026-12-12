@@ -30,4 +30,4 @@
 
 - [x] Stage 1: remove numeric AI scoring, blending, old queue UI/API and score-only tests; verify model-only ranking, chat and wider analysis.
 - [x] Stage 2: source-backed flag severity, deterministic survey status and versioned analysis cache; 41 tests, lint/typecheck and Swedish/English cache/reload/export checks pass. No paid AI calls.
-- [ ] Stage 3: status badges/reasons and confirmed standard top-25 review; held for the requested stage boundary.
+- [x] Stage 3: list/candidate status badges with reasons/sources; confirmed standard top-25 review, dossier-matched browser/Cloud reuse, three-slot durable queue, failure/credit pause and graceful Stop. Swedish/English browser checks and 51 tests pass; paid AI and Safari remain untested.

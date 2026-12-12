@@ -54,7 +54,7 @@ Common findings:
 - `src/components/ai-elements/prompt-input.tsx` and `tool.tsx` are trimmed copies of the AI Elements registry files (text only, no shiki code block). Why: the full copies break the lint rules; do not reinstall over them.
 - Map colours (land, borders, dots, selection ring) are `--map-*` tokens in `src/styles.css`, read with `getComputedStyle` in `MapView.tsx`; the chosen plant is a separate ring marker. Why: one palette, and selecting a plant must not redraw every dot.
 - Leaflet is imported dynamically inside an effect in `MapView.tsx`. Why: it touches `window` at import and the page is server-rendered.
-- The wider analysis ("Bredare analys (AI)") is `src/routes/api/analyze.ts`: one Gateway `streamResponse` call with the hosted `web_search` tool and a strict JSON schema, streamed to the browser as NDJSON progress lines and one final run. The server builds the dossier itself in `src/lib/hydro/analysis.server.ts`; `enforceSources` in `src/lib/hydro/analysis.ts` is the only place that decides which findings may be called web sources. Why: half-valid answers and uncited web claims must never reach the screen.
+- Wider analysis uses `api/analyze.ts`: Gateway `streamResponse`, required `web_search`, strict JSON, NDJSON progress/final run. Dossiers come from `analysis.server.ts`; only `analysis.ts`’s `enforceSources` classifies web evidence. Why: reject partial answers and uncited claims.
 - The team's system prompt lives once, in `plantRules` in `agent-prompt.server.ts`, shared by the chat agent and the wider analysis. Why: the two must not drift apart.
 - CandidatePanel is the AI-first landing view and embeds AgentPanel using the same per-plant Chat instance; DetailPanel stays in a screening sheet. Why: follow-ups keep their context without duplicating model calls or screening logic.
 - Inline AgentPanel gives Conversation a definite viewport height and scrolls ConversationContent; sheet headers and composers do not shrink. Why: long follow-ups must remain scrollable with a reachable question input.
@@ -71,3 +71,6 @@ Common findings:
 - `status.ts` alone computes survey status from model class and source-checked flags; blocking requires a matching HTTP(S) web source. Why: model output must never directly set status or reorder plants.
 - Analysis runs carry `ANALYSIS_VERSION` and use a versioned browser cache; legacy data stays untouched and is disclosed as hidden. Why: old decision-schema results cannot be reused as current reviews.
 - Wider analysis accepts source URLs only when returned or opened by web search in that same completed response. Why: a plausible URL alone is not evidence of retrieval.
+
+- `review.ts` owns reuse and three-wide batches; `ReviewStatus` uses `computeStatus`. Why: reviews never rank.
+- Batch Cloud operations use unique dossier/model/language keys, atomic three-slot claims and persisted pauses. Why: prevent duplicate spending and unknown-outcome replay.
