@@ -19,7 +19,8 @@
 - [x] Rätta felklassning för blockerade AI-svar och visa den misslyckade kandidaten utan omkörning; 24 betyg bevarade
 
 - [x] Spara senaste kontrollerade appversionen för GitHub-synken (Anton)
-- [ ] Bekräfta GitHub-synk: användaren kontrollerar anslutningens status i Projektinställningar → Git
+- [ ] Bekräfta GitHub-synk: Antons bild visar 202a5bc, inte 82a688d; väntar på Git-sidans anslutningsstatus eller rätt repos commitlista
+- [x] Follow-up conversation scrolling: fixed clipping; wheel scrolling and reachable input verified in inline and sheet chats at 793×912 and 1280×1800
 
 - [x] Webbsökning som standard vid platsanalys (Oliver)
 - [x] Gatukarta som förvald kartvy (Oliver)

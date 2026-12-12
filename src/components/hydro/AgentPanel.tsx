@@ -238,7 +238,7 @@ export function AgentPanel({
         </div>
       ) : null}
       {!inline ? (
-        <SheetHeader className="border-b border-border px-4 py-3 text-left">
+        <SheetHeader className="shrink-0 border-b border-border px-4 py-3 text-left">
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 pr-8">
             <AgentMark className="size-9 shrink-0" />
             <div className="min-w-0">
@@ -263,8 +263,8 @@ export function AgentPanel({
         </SheetHeader>
       ) : null}
 
-      <Conversation className={inline ? "min-h-0 max-h-[420px]" : "min-h-0 flex-1"}>
-        <ConversationContent className={inline ? "gap-3 p-0 py-3" : "gap-4 p-4"}>
+      <Conversation className={inline ? "h-[min(420px,55dvh)] min-h-0 flex-none" : "min-h-0 flex-1"}>
+        <ConversationContent scrollClassName="overflow-y-auto overscroll-y-contain" className={inline ? "gap-3 p-0 py-3" : "gap-4 p-4"}>
           {messages.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-8 text-center">
               <AgentMark className="size-14" />
@@ -319,7 +319,7 @@ export function AgentPanel({
         <ConversationScrollButton />
       </Conversation>
 
-      <div className={inline ? "border-t border-border pt-3" : "border-t border-border p-3"}>
+      <div className={inline ? "shrink-0 border-t border-border pt-3" : "shrink-0 border-t border-border p-3"}>
         {inline ? (
           <form
             onSubmit={(e) => {
