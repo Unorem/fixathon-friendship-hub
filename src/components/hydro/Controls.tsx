@@ -1,3 +1,5 @@
+import { Maximize2 } from "lucide-react";
+
 import { f, SCENARIO_HINT, SCENARIO_LABEL } from "@/lib/hydro/format";
 import { SCENARIOS } from "@/lib/hydro/types";
 import { cn } from "@/lib/utils";
@@ -122,14 +124,6 @@ export function Controls({
             className={NUMBER}
           />
         </label>
-        <label className={LABEL}>
-          <input
-            type="checkbox"
-            checked={settings.tiles}
-            onChange={(e) => onChange({ tiles: e.target.checked })}
-          />{" "}
-          gatukarta som bakgrund (kräver internet)
-        </label>
       </details>
     </div>
   );
@@ -160,6 +154,54 @@ export function Legend() {
         </div>
       ))}
       <div className="text-muted-foreground">Större prick = mer förväntad energi</div>
+    </div>
+  );
+}
+
+const BASEMAPS = [
+  { tiles: false, label: "Enkel" },
+  { tiles: true, label: "Gatukarta" },
+];
+
+/** Map background switch and a way back to the whole of Europe. */
+export function MapTools({
+  tiles,
+  onTiles,
+  onReset,
+}: {
+  tiles: boolean;
+  onTiles: (tiles: boolean) => void;
+  onReset: () => void;
+}) {
+  return (
+    <div className="panel-float absolute right-3 bottom-12 z-10 flex items-center gap-1 p-1 text-xs">
+      <div role="group" aria-label="Kartbakgrund" className="flex gap-0.5">
+        {BASEMAPS.map((b) => (
+          <button
+            key={b.label}
+            type="button"
+            aria-pressed={tiles === b.tiles}
+            onClick={() => onTiles(b.tiles)}
+            className={cn(
+              "cursor-pointer rounded-lg px-2.5 py-1.5 font-medium transition-colors",
+              tiles === b.tiles
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-accent hover:text-foreground",
+            )}
+          >
+            {b.label}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        title="Visa hela Europa"
+        aria-label="Visa hela Europa"
+        onClick={onReset}
+        className="cursor-pointer rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+      >
+        <Maximize2 className="size-4" />
+      </button>
     </div>
   );
 }

@@ -24,7 +24,7 @@ import { AnalysisDrawer } from "./AnalysisDrawer";
 import { AgentMark } from "./bits";
 import { CandidatePanel } from "./CandidatePanel";
 import { loadChat, savedChatKeys } from "./chat-store";
-import { Controls, Legend } from "./Controls";
+import { Controls, Legend, MapTools } from "./Controls";
 import { DetailPanel } from "./DetailPanel";
 import { FieldPlan } from "./FieldPlan";
 import { EUROPE, MapView, type MapPoint, type MapTarget } from "./MapView";
@@ -156,10 +156,13 @@ export function HydroApp() {
           radius: cls === "unsuitable" ? 3 : 4 + Math.min(Math.sqrt(p.e * 40), 9),
           title: `${p.n} (${p.c})`,
           sub: `${cls === "unsuitable" ? "utesluten" : `P ${f(pk(p, k) * 100)} %`} · Q50 ${f(p.q50)} m³/s`,
-          selected: p.id === selectedId,
         };
       });
-  }, [plants, settings, selectedId]);
+  }, [plants, settings]);
+  const ring = useMemo(
+    () => (selected ? { lat: selected.lat, lon: selected.lon } : null),
+    [selected],
+  );
 
   const change = (patch: Partial<ViewSettings>) => {
     const next = { ...settings, ...patch };
@@ -326,10 +329,16 @@ export function HydroApp() {
             geo={geo.data}
             target={target}
             tiles={settings.tiles}
+            selected={ring}
             onSelect={setSelectedId}
           />
           <Controls settings={settings} countries={countries} onChange={change} />
           <Legend />
+          <MapTools
+            tiles={settings.tiles}
+            onTiles={(tiles) => change({ tiles })}
+            onReset={() => setTarget({ ...EUROPE })}
+          />
           {data.isPending ? (
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/70 text-muted-foreground">
               Laddar screeningen…

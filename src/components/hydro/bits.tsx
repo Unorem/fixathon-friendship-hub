@@ -103,7 +103,7 @@ export const ACT_BUTTON =
   "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-primary/40 bg-card px-3 py-1.5 text-[12.5px] font-medium text-primary transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
 
 export const CTA_BUTTON =
-  "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden";
+  "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-ember px-4 py-2.5 text-sm font-semibold text-ember-foreground shadow-sm transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden";
 
 /** The agent's mark: a turbine rotor inside a water drop. */
 export function AgentMark({ className, inverted }: { className?: string; inverted?: boolean }) {

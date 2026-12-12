@@ -12,3 +12,4 @@
 - [ ] Körningar sparade och delade för teamet i Lovable Cloud (cache per verk + dossier): next step, after the user has tested the drawer; runs are kept per browser until then
 
 - [x] Kandidatvy: kort AI-sammanfattning först, frågerad, screening bakom knapp och tydlig fältplan
+- [x] Kartlyft och varmare färger: varm palett, gatukarta-växel, markeringsring, skalstock
