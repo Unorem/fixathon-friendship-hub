@@ -3,10 +3,12 @@ import { f, KLASS_LABEL } from "@/lib/hydro/format";
 import { iceFactor, iceFreeShare, klass, neededFlow, pk } from "@/lib/hydro/model";
 import type { Fdc, Plant } from "@/lib/hydro/types";
 
+import { AnalysisView } from "./AnalysisView";
 import { ACT_BUTTON } from "./bits";
 import { IceText } from "./DetailPanel";
 import { FdcChart, fdcShare } from "./FdcChart";
 import type { ViewSettings } from "./settings";
+import type { PlantAnalysis } from "./use-analysis";
 
 const H3 = "mt-3.5 mb-1 text-sm font-semibold";
 
@@ -15,11 +17,15 @@ export function FieldPlan({
   plant: p,
   fdc,
   settings,
+  analysis,
+  onAnalysis,
   onClose,
 }: {
   plant: Plant;
   fdc: Fdc;
   settings: ViewSettings;
+  analysis: PlantAnalysis;
+  onAnalysis: () => void;
   onClose: () => void;
 }) {
   const k = settings.k;
@@ -28,7 +34,20 @@ export function FieldPlan({
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
       <DialogContent className="print-sheet max-h-[90vh] max-w-[760px] overflow-auto text-sm">
-        <div className="no-print flex justify-end gap-1 pr-6">
+        <div className="no-print flex flex-wrap items-center justify-end gap-1.5 pr-6">
+          {analysis.shown ? (
+            <label className="mr-auto flex items-center gap-1.5 text-[12.5px]">
+              <input
+                type="checkbox"
+                checked={analysis.include}
+                onChange={(e) => analysis.setInclude(e.target.checked)}
+              />
+              Ta med Bredare bild (AI)
+            </label>
+          ) : null}
+          <button type="button" className={ACT_BUTTON} onClick={onAnalysis}>
+            Bredare analys (AI)
+          </button>
           <button type="button" className={ACT_BUTTON} onClick={() => window.print()}>
             Skriv ut / spara som PDF
           </button>
@@ -131,6 +150,17 @@ export function FieldPlan({
             </li>
             <li>Modellerat flödesfel och vilken flodsträcka verket ligger på</li>
           </ul>
+
+          {analysis.shown && analysis.include ? (
+            <>
+              <h3 className={H3}>Bredare bild (AI)</h3>
+              <p className="mb-2 text-[12px] text-muted-foreground">
+                {analysis.shown.model} · {analysis.shown.createdAt.slice(0, 10)} ·{" "}
+                {analysis.shown.searches} webbsökningar
+              </p>
+              <AnalysisView run={analysis.shown} />
+            </>
+          ) : null}
         </div>
       </DialogContent>
     </Dialog>

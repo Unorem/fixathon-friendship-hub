@@ -215,8 +215,8 @@ export function AgentPanel({
               <div className="flex flex-col items-center gap-3 py-8 text-center">
                 <AgentMark className="size-14" />
                 <p className="max-w-xs text-sm text-muted-foreground">
-                  Agenten läser screeningens tal och söker på webben efter det som inte syns i datan,
-                  med källor. Den verifierar inget i fält.
+                  Agenten läser screeningens tal och söker på webben efter det som inte syns i
+                  datan, med källor. Den verifierar inget i fält.
                 </p>
                 <div className="flex flex-col gap-1.5">
                   {session.suggestions.map((s) => (

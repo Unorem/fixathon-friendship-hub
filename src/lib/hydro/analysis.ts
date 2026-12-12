@@ -1,0 +1,174 @@
+import { z } from "zod";
+
+/** The two engines of the wider analysis; prices are Gateway credits per token. */
+export const ANALYSIS_MODELS = {
+  standard: {
+    id: "openai/gpt-6.2-sol",
+    label: "GPT-6.2 Sol",
+    inputCredits: 0.000008,
+    outputCredits: 0.00004,
+  },
+  deep: {
+    id: "openai/gpt-6-astra",
+    label: "GPT-6 Astra",
+    inputCredits: 0.00004,
+    outputCredits: 0.0002,
+  },
+} as const;
+
+export type AnalysisTier = keyof typeof ANALYSIS_MODELS;
+
+/** At most this many web searches per run, to keep each run cheap. */
+export const MAX_SEARCHES = 8;
+
+export const NOTICE =
+  "AI-genererad bild. Granska källorna. Ersätter inte fältmätning eller expertbedömning.";
+export const NO_SEARCH = "Ingen webbsökning utfördes";
+
+export const DECISIONS = ["Undersök först", "Undersök med förbehåll", "Avvakta", "Avstå"] as const;
+export const CONFIDENCES = ["låg", "medel", "hög"] as const;
+export const KINDS = ["webbkälla", "dossier", "AI-slutsats"] as const;
+
+const findingSchema = z.object({
+  text: z.string(),
+  typ: z.enum(KINDS),
+  källa_id: z.string().nullable(),
+});
+
+const sourceSchema = z.object({
+  id: z.string(),
+  titel: z.string(),
+  utgivare: z.string(),
+  url: z.string(),
+  publiceringsdatum: z.string().nullable(),
+  hämtad: z.string(),
+  stöd: z.string(),
+});
+
+export const analysisSchema = z.object({
+  beslut: z.enum(DECISIONS),
+  säkerhet: z.enum(CONFIDENCES),
+  motivering: z.string(),
+  sammanfattning: z.string(),
+  röda_flaggor: z.array(findingSchema),
+  möjligheter: z.array(findingSchema),
+  saknas_i_datan: z.array(z.string()),
+  kontrollista_före_fältbesök: z.array(z.string()),
+  vad_skulle_ändra_bedömningen: z.array(z.string()),
+  källor: z.array(sourceSchema),
+});
+
+export type Analysis = z.infer<typeof analysisSchema>;
+export type Finding = z.infer<typeof findingSchema>;
+
+export const runSchema = z.object({
+  runId: z.string(),
+  plantId: z.string(),
+  plantName: z.string(),
+  createdAt: z.string(),
+  tier: z.enum(["standard", "deep"]),
+  model: z.string(),
+  cacheKey: z.string(),
+  dossierHash: z.string(),
+  searches: z.number(),
+  inputTokens: z.number(),
+  outputTokens: z.number(),
+  credits: z.number(),
+  dossier: z.unknown(),
+  result: analysisSchema,
+});
+
+export type AnalysisRun = z.infer<typeof runSchema>;
+
+export const analyzeEventSchema = z.union([
+  z.object({ type: z.literal("progress"), text: z.string() }),
+  z.object({ type: z.literal("error"), message: z.string() }),
+  z.object({ type: z.literal("result"), run: runSchema }),
+]);
+
+export type AnalyzeEvent = z.infer<typeof analyzeEventSchema>;
+
+function isWebUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Enforces the source rule on the model's answer: a source needs a real web address and a search
+ * must have run, and a finding may only be called a web source when it points at such a source.
+ */
+export function enforceSources(result: Analysis, searches: number): Analysis {
+  const källor = searches > 0 ? result.källor.filter((k) => isWebUrl(k.url)) : [];
+  const ids = new Set(källor.map((k) => k.id));
+  const fix = (list: Finding[]): Finding[] =>
+    list.map((x) => {
+      const cited = x.källa_id != null && ids.has(x.källa_id);
+      if (x.typ === "webbkälla" && !cited) return { ...x, typ: "AI-slutsats", källa_id: null };
+      return cited ? x : { ...x, källa_id: null };
+    });
+  return {
+    ...result,
+    källor,
+    röda_flaggor: fix(result.röda_flaggor),
+    möjligheter: fix(result.möjligheter),
+  };
+}
+
+export function runCredits(tier: AnalysisTier, inputTokens: number, outputTokens: number): number {
+  const m = ANALYSIS_MODELS[tier];
+  return inputTokens * m.inputCredits + outputTokens * m.outputCredits;
+}
+
+export const KIND_LABEL: Record<Finding["typ"], string> = {
+  dossier: "datadrivet",
+  webbkälla: "webbkälla",
+  "AI-slutsats": "AI-slutsats (ej verifierad)",
+};
+
+const finding = (x: Finding) =>
+  `- [${KIND_LABEL[x.typ]}${x.källa_id ? `, källa ${x.källa_id}` : ""}] ${x.text}`;
+const list = (items: string[]) => (items.length ? items.map((t) => `- ${t}`) : ["- Inget hittat"]);
+
+/** The run as plain text, for pasting into a mail or a report. */
+export function runToText(run: AnalysisRun): string {
+  const r = run.result;
+  return [
+    `Bredare analys (AI): ${run.plantName} (${run.plantId})`,
+    `${run.createdAt.slice(0, 16).replace("T", " ")} UTC · ${run.model} · ${run.searches} webbsökningar`,
+    ...(run.searches === 0 ? [NO_SEARCH] : []),
+    NOTICE,
+    "",
+    `BESLUT: ${r.beslut} (säkerhet: ${r.säkerhet})`,
+    r.motivering,
+    "",
+    "SAMMANFATTNING",
+    r.sammanfattning,
+    "",
+    "RÖDA FLAGGOR",
+    ...(r.röda_flaggor.length ? r.röda_flaggor.map(finding) : ["- Inget hittat"]),
+    "",
+    "MÖJLIGHETER",
+    ...(r.möjligheter.length ? r.möjligheter.map(finding) : ["- Inget hittat"]),
+    "",
+    "SAKNAS I DATAN",
+    ...list(r.saknas_i_datan),
+    "",
+    "KONTROLLISTA FÖRE FÄLTBESÖK",
+    ...list(r.kontrollista_före_fältbesök),
+    "",
+    "VAD SKULLE ÄNDRA BEDÖMNINGEN",
+    ...list(r.vad_skulle_ändra_bedömningen),
+    "",
+    "KÄLLOR",
+    ...(r.källor.length
+      ? r.källor.map(
+          (k) =>
+            `[${k.id}] ${k.titel} – ${k.utgivare}, ${k.publiceringsdatum ?? "datum saknas"}. ${k.url} (hämtad ${k.hämtad}). ${k.stöd}`,
+        )
+      : ["- Inga källor"]),
+  ].join("\n");
+}

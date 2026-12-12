@@ -53,3 +53,6 @@ Common findings:
 - The agent endpoint is `src/routes/api/agent.ts`: Gateway `streamResponse` events adapted to the AI SDK UI message stream; the server looks plants up itself and never trusts plant data from the client.
 - `src/components/ai-elements/prompt-input.tsx` and `tool.tsx` are trimmed copies of the AI Elements registry files (text only, no shiki code block). Why: the full copies break the lint rules; do not reinstall over them.
 - Leaflet is imported dynamically inside an effect in `MapView.tsx`. Why: it touches `window` at import and the page is server-rendered.
+- The wider analysis ("Bredare analys (AI)") is `src/routes/api/analyze.ts`: one Gateway `streamResponse` call with the hosted `web_search` tool and a strict JSON schema, streamed to the browser as NDJSON progress lines and one final run. The server builds the dossier itself in `src/lib/hydro/analysis.server.ts`; `enforceSources` in `src/lib/hydro/analysis.ts` is the only place that decides which findings may be called web sources. Why: half-valid answers and uncited web claims must never reach the screen.
+- The team's system prompt lives once, in `plantRules` in `agent-prompt.server.ts`, shared by the chat agent and the wider analysis. Why: the two must not drift apart.
+

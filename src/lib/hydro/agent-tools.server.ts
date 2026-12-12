@@ -87,7 +87,8 @@ export function describePlant(p: Plant, s: RankSettings) {
     },
     channel_geometry: {
       river_width_m: p.w,
-      width_source: p.ws === "sword" ? "satellite (SWORD), reach average" : "model estimate (extrapolated)",
+      width_source:
+        p.ws === "sword" ? "satellite (SWORD), reach average" : "model estimate (extrapolated)",
       required_concentration_factor_p10_median_p90: [p.cr10, p.cr, p.cr90],
       max_channel_width_that_can_meet_criteria_m: Math.max(p.wmax, 0),
       required_unit_discharge_m2s: p.qreq,
@@ -221,7 +222,9 @@ export function runTool(name: string, rawArgs: unknown, s: RankSettings): ToolRe
     case "get_plant": {
       const a = idArgs.safeParse(rawArgs);
       const p = a.success ? findPlant(a.data.id, s) : undefined;
-      return p ? { plant: describePlant(p, s) } : { error: "No plant with that id in the screening." };
+      return p
+        ? { plant: describePlant(p, s) }
+        : { error: "No plant with that id in the screening." };
     }
     case "search_plants": {
       const a = searchArgs.safeParse(rawArgs);
@@ -230,7 +233,9 @@ export function runTool(name: string, rawArgs: unknown, s: RankSettings): ToolRe
       const c = a.data.country.trim().toUpperCase();
       const ranks = rankMap(s, "");
       const hits = pool
-        .filter((p) => (!c || p.c === c) && (p.n.toLowerCase().includes(q) || p.id.toLowerCase() === q))
+        .filter(
+          (p) => (!c || p.c === c) && (p.n.toLowerCase().includes(q) || p.id.toLowerCase() === q),
+        )
         .toSorted((x, y) => score(y, s) - score(x, s))
         .slice(0, 15);
       return { plants: hits.map((p) => row(p, s, ranks)) };
@@ -247,7 +252,9 @@ export function runTool(name: string, rawArgs: unknown, s: RankSettings): ToolRe
         .filter((x) => x.d <= radius)
         .toSorted((x, y) => x.d - y.d);
       return {
-        plants: near.slice(0, 20).map((x) => ({ ...row(x.p, s, ranks), distance_km: round(x.d, 1) })),
+        plants: near
+          .slice(0, 20)
+          .map((x) => ({ ...row(x.p, s, ranks), distance_km: round(x.d, 1) })),
         note: `${near.length} plants within ${radius} km (straight-line distance, not along the river).`,
       };
     }

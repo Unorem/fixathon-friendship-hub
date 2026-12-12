@@ -1,4 +1,4 @@
-import { ClipboardList } from "lucide-react";
+import { ClipboardList, Telescope } from "lucide-react";
 
 import { f, iceClass, SOURCE_LABEL } from "@/lib/hydro/format";
 import { iceFactor, iceFreeShare, klass, pk } from "@/lib/hydro/model";
@@ -53,6 +53,7 @@ export function DetailPanel({
   hasSavedAnalysis,
   onPlan,
   onAgent,
+  onAnalysis,
 }: {
   plant: Plant;
   fdc: Fdc;
@@ -60,6 +61,7 @@ export function DetailPanel({
   hasSavedAnalysis: boolean;
   onPlan: () => void;
   onAgent: () => void;
+  onAnalysis: () => void;
 }) {
   const k = settings.k;
   const cls = klass(p, k);
@@ -198,10 +200,16 @@ export function DetailPanel({
 
       <SectionTitle className="mt-3">Nästa mätning</SectionTitle>
       <Box>{p.nm}</Box>
-      <button type="button" onClick={onPlan} className={ACT_BUTTON}>
-        <ClipboardList className="size-3.5" />
-        Skapa fältplan
-      </button>
+      <div className="flex flex-wrap gap-1.5">
+        <button type="button" onClick={onPlan} className={ACT_BUTTON}>
+          <ClipboardList className="size-3.5" />
+          Skapa fältplan
+        </button>
+        <button type="button" onClick={onAnalysis} className={ACT_BUTTON}>
+          <Telescope className="size-3.5" />
+          Bredare analys (AI)
+        </button>
+      </div>
 
       <SectionTitle className="mt-3">Indikativ energi</SectionTitle>
       <div className="text-[12.5px] text-muted-foreground">

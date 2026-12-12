@@ -144,7 +144,8 @@ export const Route = createFileRoute("/api/agent")({
                     writer.write({
                       type: "tool-output-available",
                       toolCallId: event.item.id,
-                      output: event.item.status === "completed" ? "Klar" : "Sökningen gav inget svar",
+                      output:
+                        event.item.status === "completed" ? "Klar" : "Sökningen gav inget svar",
                       dynamic: true,
                     });
                   }

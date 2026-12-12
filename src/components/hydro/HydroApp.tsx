@@ -13,6 +13,7 @@ import { payloadSchema, type Plant } from "@/lib/hydro/types";
 import { cn } from "@/lib/utils";
 
 import { AgentPanel, type AgentSession } from "./AgentPanel";
+import { AnalysisDrawer } from "./AnalysisDrawer";
 import { AgentMark } from "./bits";
 import { loadChat, savedChatKeys } from "./chat-store";
 import { Controls, Legend } from "./Controls";
@@ -21,6 +22,7 @@ import { FieldPlan } from "./FieldPlan";
 import { EUROPE, MapView, type MapPoint, type MapTarget } from "./MapView";
 import { DEFAULT_SETTINGS, rankSettings, type ViewSettings } from "./settings";
 import { InfoSections, Shortlist } from "./SidePanels";
+import { usePlantAnalysis } from "./use-analysis";
 
 function isFeatureCollection(v: unknown): v is FeatureCollection {
   return (
@@ -91,6 +93,7 @@ export function HydroApp() {
   const [target, setTarget] = useState<MapTarget>(EUROPE);
   const [about, setAbout] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
+  const [analysisOpen, setAnalysisOpen] = useState(false);
   const [session, setSession] = useState<AgentSession | null>(null);
   const [saved, setSaved] = useState<string[]>([]);
   const chats = useRef(new Map<string, Chat<UIMessage>>());
@@ -115,6 +118,13 @@ export function HydroApp() {
     [plants, selectedId],
   );
   const top = useMemo(() => ranked(plants, settings), [plants, settings]);
+  const forAnalysis = useMemo(() => rankSettings(settings), [settings]);
+  const analysis = usePlantAnalysis(selected, forAnalysis);
+  const openAnalysis = () => {
+    setAnalysisOpen(true);
+    // A saved run for the same plant, settings and model is shown again and costs nothing.
+    if (!analysis.running) analysis.start("standard");
+  };
 
   const points = useMemo<MapPoint[]>(() => {
     const k = settings.k;
@@ -298,6 +308,7 @@ export function HydroApp() {
                 hasSavedAnalysis={saved.includes(`plant:${selected.id}`)}
                 onPlan={() => setPlanOpen(true)}
                 onAgent={() => void openAgent({ type: "plant", id: selected.id }, selected)}
+                onAnalysis={openAnalysis}
               />
             ) : (
               <div className="flex items-start gap-3 rounded-xl border border-dashed border-border bg-muted px-3.5 py-3 text-[13px] text-muted-foreground">
@@ -323,7 +334,16 @@ export function HydroApp() {
           plant={selected}
           fdc={meta.fdc}
           settings={settings}
+          analysis={analysis}
+          onAnalysis={openAnalysis}
           onClose={() => setPlanOpen(false)}
+        />
+      ) : null}
+      {analysisOpen && selected ? (
+        <AnalysisDrawer
+          plant={selected}
+          analysis={analysis}
+          onClose={() => setAnalysisOpen(false)}
         />
       ) : null}
       {session ? (
