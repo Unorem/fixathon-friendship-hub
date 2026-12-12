@@ -1,11 +1,8 @@
 import { useLanguage } from "./LanguageProvider";
-import { Info, Maximize2 } from "lucide-react";
+import { Maximize2 } from "lucide-react";
 
-import { SCENARIO_HINT, SCENARIO_LABEL } from "@/lib/hydro/format";
-import { SCENARIOS } from "@/lib/hydro/types";
 import { cn } from "@/lib/utils";
 
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 import type { ViewSettings } from "./settings";
 
@@ -29,30 +26,6 @@ export function Controls({
   return (
     <div>
       {section === "scenario" ? <>
-      <div className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">
-        {t("Hur mycket kan fåran koncentrera flödet?")}
-        <TooltipProvider><Tooltip><TooltipTrigger asChild>
-          <button type="button" aria-label={t("Om scenariot")} className="rounded p-0.5 focus-visible:ring-2 focus-visible:ring-ring"><Info className="size-3.5" /></button>
-        </TooltipTrigger><TooltipContent className="max-w-72">{t(SCENARIO_HINT[settings.k])}</TooltipContent></Tooltip></TooltipProvider>
-      </div>
-      <div className="mb-1.5 flex gap-0.5 rounded-lg bg-muted p-0.5">
-        {SCENARIOS.map((k) => (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={settings.k === k}
-            onClick={() => onChange({ k })}
-            className={cn(
-              "flex-1 cursor-pointer rounded-md px-1 py-1.5 text-[12px] font-medium transition-colors",
-              settings.k === k
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:bg-card hover:text-foreground",
-            )}
-          >
-            {t(SCENARIO_LABEL[k])}
-          </button>
-        ))}
-      </div>
       <div className="mt-2 flex items-center gap-3"><label className="text-xs text-muted-foreground" htmlFor="cty">
         {t("Land")}
       </label>

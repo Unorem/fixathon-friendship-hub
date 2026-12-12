@@ -37,7 +37,7 @@ import { Legend, MapTools } from "./Controls";
 import { DetailPanel } from "./DetailPanel";
 import { FieldPlan } from "./FieldPlan";
 import { EUROPE, MapView, type MapPoint, type MapTarget } from "./MapView";
-import { DEFAULT_SETTINGS, rankSettings, type ViewSettings } from "./settings";
+import { DEFAULT_SETTINGS, fixedSettings, rankSettings, type ViewSettings } from "./settings";
 import { InfoSections, Shortlist } from "./SidePanels";
 import { usePlantAnalysis } from "./use-analysis";
 import { ReviewBatch } from "./ReviewBatch";
@@ -111,7 +111,7 @@ export function HydroApp() {
     staleTime: Infinity,
   });
 
-  const [settings, setSettings] = useState<ViewSettings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<ViewSettings>(() => fixedSettings(DEFAULT_SETTINGS));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [target, setTarget] = useState<MapTarget>(EUROPE);
   const [about, setAbout] = useState(false);
@@ -180,7 +180,7 @@ export function HydroApp() {
   );
 
   const change = (patch: Partial<ViewSettings>) => {
-    const next = { ...settings, ...patch };
+    const next = fixedSettings({ ...settings, ...patch });
     setSettings(next);
     if (patch.country !== undefined) {
       const inCountry = plants.filter((p) => p.c === next.country);
@@ -332,7 +332,7 @@ export function HydroApp() {
               value={`≈ ${f(expectedSites(plants, 2))}–${f(expectedSites(plants, 5))}`}
               label={t("Förväntat lämpliga platser*")}
               title={t(
-                "Summan av modellerade sannolikheter över alla verk, scenario ×2 till ×5. Inte kalibrerad; ×1 (flödet fördelat över hela flodbredden) ger {{0}}.",
+                "Spannet gäller scenario ×2 till ×5. Om flödet inte koncentreras alls (×1) blir siffran {{0}}.",
                 [f(expectedSites(plants, 1))],
               )}
             />

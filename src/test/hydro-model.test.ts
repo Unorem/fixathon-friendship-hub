@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { iceFactor, klass, neededFlow, pk, ranked, score } from "@/lib/hydro/model";
+import { DEFAULT_SETTINGS, fixedSettings } from "@/components/hydro/settings";
 import type { Plant } from "@/lib/hydro/types";
 
 function plant(over: Partial<Plant>): Plant {
@@ -54,6 +55,12 @@ function plant(over: Partial<Plant>): Plant {
 const base = { k: 2 as const, ice: true, iceFreePct: 60, country: "" };
 
 describe("screening rules", () => {
+  it("keeps the previous ×2 order after normalizing a saved ×5 setting", () => {
+    const plants = [plant({ id: "A", ep: 0.1 }), plant({ id: "B", ep: 0.9 }), plant({ id: "C", p5: 0 })];
+    const previous = ranked(plants, { ...DEFAULT_SETTINGS, k: 2 }).map((p) => p.id);
+    expect(previous).toEqual(["B", "A"]);
+    expect(ranked(plants, fixedSettings({ ...DEFAULT_SETTINGS, k: 5 })).map((p) => p.id)).toEqual(previous);
+  });
   it("reads the probability of the chosen scenario", () => {
     const p = plant({});
     expect([pk(p, 1), pk(p, 2), pk(p, 3), pk(p, 5)]).toEqual([0.2, 0.6, 0.8, 0.9]);

@@ -74,3 +74,4 @@ Common findings:
 
 - `review.ts` owns reuse and three-wide batches; `ReviewStatus` uses `computeStatus`. Why: reviews never rank.
 - Batch Cloud operations use unique dossier/model/language keys, atomic three-slot claims and persisted pauses. Why: prevent duplicate spending and unknown-outcome replay.
+- UI settings enforce ×2; model sensitivity stays. Why: not a choice.
