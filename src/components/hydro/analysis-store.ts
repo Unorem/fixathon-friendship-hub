@@ -23,8 +23,13 @@ export function loadRuns(plantId: string): AnalysisRun[] {
 
 export function saveRun(run: AnalysisRun): AnalysisRun[] {
   const all = readAll();
-  const runs = [run, ...(all[run.plantId] ?? [])].slice(0, KEEP_PER_PLANT);
-  all[run.plantId] = runs;
+  const previous = all[run.plantId] ?? [];
+  const runs = [run, ...previous.filter((r) => r.language === run.language)].slice(
+    0,
+    KEEP_PER_PLANT,
+  );
+  const otherLanguages = previous.filter((r) => r.language !== run.language);
+  all[run.plantId] = [...runs, ...otherLanguages];
   try {
     window.localStorage.setItem(KEY, JSON.stringify(all));
   } catch {

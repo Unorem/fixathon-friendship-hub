@@ -1,3 +1,4 @@
+import { useLanguage } from "./LanguageProvider";
 import { Copy, Download, RefreshCw, Sparkles } from "lucide-react";
 import { useState } from "react";
 
@@ -11,15 +12,15 @@ import {
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { ANALYSIS_MODELS, runToText, type AnalysisRun } from "@/lib/hydro/analysis";
-import { f } from "@/lib/hydro/format";
+
 import type { Plant } from "@/lib/hydro/types";
 
 import { AnalysisView } from "./AnalysisView";
 import { ACT_BUTTON, AgentMark, Box } from "./bits";
 import type { PlantAnalysis } from "./use-analysis";
 
-function when(iso: string): string {
-  return new Date(iso).toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" });
+function when(iso: string, language: string): string {
+  return new Date(iso).toLocaleString(language, { dateStyle: "short", timeStyle: "short" });
 }
 
 function downloadJson(run: AnalysisRun) {
@@ -43,6 +44,7 @@ export function AnalysisDrawer({
   analysis: PlantAnalysis;
   onClose: () => void;
 }) {
+  const { t, f, language } = useLanguage();
   const [copied, setCopied] = useState(false);
   const run = a.shown;
   const copy = async (text: string) => {
@@ -62,10 +64,11 @@ export function AnalysisDrawer({
             <AgentMark className="size-9 shrink-0" />
             <div className="min-w-0">
               <SheetTitle className="truncate font-display text-base">
-                Bredare analys (AI): {plant.n}
+                {t("Bredare analys (AI): ")}
+                {plant.n}
               </SheetTitle>
               <SheetDescription className="truncate text-xs">
-                Det som inte syns i talen men bör kontrolleras före ett fältbesök
+                {t("Det som inte syns i talen men bör kontrolleras före ett fältbesök")}
               </SheetDescription>
             </div>
           </div>
@@ -81,9 +84,9 @@ export function AnalysisDrawer({
                   </li>
                 ))}
               </ul>
-              <Shimmer className="text-sm">{a.progress.at(-1) ?? "Startar analysen…"}</Shimmer>
+              <Shimmer className="text-sm">{a.progress.at(-1) ?? t("Startar analysen…")}</Shimmer>
               <button type="button" className={`${ACT_BUTTON} mt-2`} onClick={a.stop}>
-                Avbryt
+                {t("Avbryt")}
               </button>
             </div>
           ) : null}
@@ -94,7 +97,9 @@ export function AnalysisDrawer({
           ) : null}
           {a.busyElsewhere ? (
             <Box className="mt-0 mb-3 text-sm">
-              En analys körs redan för {a.busyElsewhere}. Vänta tills den är klar.
+              {t("En analys körs redan för ")}
+              {a.busyElsewhere}
+              {t(". Vänta tills den är klar.")}
             </Box>
           ) : null}
 
@@ -102,19 +107,20 @@ export function AnalysisDrawer({
             <>
               <AnalysisView run={run} />
               <div className="tabular mt-3 text-[12px] text-muted-foreground">
-                Modell: <b>{run.model}</b> · {when(run.createdAt)} · {run.searches} webbsökningar ·{" "}
-                {f(run.inputTokens + run.outputTokens)} tokens ≈ {f(run.credits, 2)} krediter
-                (uppskattning, utan ev. sökavgift)
+                {t("Modell: ")}
+                <b>{run.model}</b> · {when(run.createdAt, language)} · {run.searches}{" "}
+                {t(" webbsökningar ·")} {f(run.inputTokens + run.outputTokens)} {t(" tokens ≈ ")}
+                {f(run.credits, 2)} {t(" krediter (uppskattning, utan ev. sökavgift)")}
                 {a.fromCache ? (
                   <>
                     {" "}
-                    · <b>Sparad körning: inga nya tokens</b>
+                    · <b>{t("Sparad körning: inga nya tokens")}</b>
                   </>
                 ) : null}
               </div>
               <label className="mt-3 flex items-center gap-2 text-[13px]">
                 <Switch checked={a.include} onCheckedChange={a.setInclude} />
-                Ta med i fältplanen
+                {t("Ta med i fältplanen")}
               </label>
               <div className="mt-3 flex flex-wrap gap-1.5">
                 <button
@@ -123,20 +129,21 @@ export function AnalysisDrawer({
                   onClick={() => void copy(runToText(run))}
                 >
                   <Copy className="size-3.5" />
-                  {copied ? "Kopierad" : "Kopiera som text"}
+                  {copied ? t("Kopierad") : t("Kopiera som text")}
                 </button>
                 <button type="button" className={ACT_BUTTON} onClick={() => downloadJson(run)}>
                   <Download className="size-3.5" />
-                  Ladda ner JSON
+                  {t("Ladda ner JSON")}
                 </button>
               </div>
               <details className="mt-3 rounded-xl border border-border px-3.5 py-2.5 text-[13px]">
                 <summary className="cursor-pointer font-medium">
-                  Visa vad som skickas (JSON)
+                  {t("Visa vad som skickas (JSON)")}
                 </summary>
                 <p className="mt-1.5 text-[12px] text-muted-foreground">
-                  Exakt den dossier som skickades. Bara data som redan finns i verktyget, inga
-                  personuppgifter.
+                  {t(
+                    "Exakt den dossier som skickades. Bara data som redan finns i verktyget, inga personuppgifter.",
+                  )}
                 </p>
                 <pre className="mt-1.5 max-h-80 overflow-auto rounded-md bg-muted p-2 text-[11px]">
                   {JSON.stringify(run.dossier, null, 2)}
@@ -144,7 +151,7 @@ export function AnalysisDrawer({
               </details>
               {a.runs.length > 1 ? (
                 <label className="mt-3 block text-[13px]">
-                  <span className="font-medium">Jämför med tidigare körningar</span>
+                  <span className="font-medium">{t("Jämför med tidigare körningar")}</span>
                   <select
                     value={run.runId}
                     onChange={(e) => a.show(e.target.value)}
@@ -152,7 +159,7 @@ export function AnalysisDrawer({
                   >
                     {a.runs.map((r) => (
                       <option key={r.runId} value={r.runId}>
-                        {when(r.createdAt)} · {r.model} · {r.result.beslut}
+                        {when(r.createdAt, language)} · {r.model} · {t(r.result.beslut)}
                       </option>
                     ))}
                   </select>
@@ -161,7 +168,7 @@ export function AnalysisDrawer({
             </>
           ) : a.running ? null : (
             <p className="text-sm text-muted-foreground">
-              Ingen analys har körts för det här verket än.
+              {t("Ingen analys har körts för det här verket än.")}
             </p>
           )}
         </div>
@@ -174,7 +181,7 @@ export function AnalysisDrawer({
             onClick={() => a.start("standard", run != null)}
           >
             <RefreshCw className="size-3.5" />
-            {run ? "Kör om" : "Kör analys"} ({ANALYSIS_MODELS.standard.label})
+            {run ? t("Kör om") : t("Kör analys")} ({ANALYSIS_MODELS.standard.label})
           </button>
           <button
             type="button"
@@ -183,7 +190,9 @@ export function AnalysisDrawer({
             onClick={() => a.start("deep", run?.tier === "deep")}
           >
             <Sparkles className="size-3.5" />
-            Djupare analys ({ANALYSIS_MODELS.deep.label}, ca 5× dyrare)
+            {t("Djupare analys (")}
+            {ANALYSIS_MODELS.deep.label}
+            {t(", ca 5× dyrare)")}
           </button>
         </div>
       </SheetContent>

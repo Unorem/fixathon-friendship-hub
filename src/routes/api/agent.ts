@@ -11,13 +11,16 @@ import { z } from "zod";
 
 import { buildInstructions } from "@/lib/hydro/agent-prompt.server";
 import { AGENT_TOOLS, runTool } from "@/lib/hydro/agent-tools.server";
+import { agentToolPolicy } from "@/lib/hydro/agent-tool-policy";
 import { rankSettingsSchema } from "@/lib/hydro/types";
+import { responseLanguage } from "@/lib/hydro/i18n";
 
 const MAX_STEPS = 6;
 /** Web searches allowed in one answer, to keep each analysis cheap. */
 const MAX_SEARCHES = 8;
 
 const bodySchema = z.object({
+  language: z.enum(["sv", "en"]).default("sv"),
   scope: z.union([
     z.object({ type: z.literal("plant"), id: z.string().max(40) }),
     z.object({ type: z.literal("shortlist") }),
@@ -80,9 +83,15 @@ export const Route = createFileRoute("/api/agent")({
       POST: async ({ request }) => {
         const parsed = bodySchema.safeParse(await request.json().catch(() => null));
         if (!parsed.success) return new Response("Invalid request", { status: 400 });
-        const { scope, settings, messages } = parsed.data;
-        const instructions = buildInstructions(scope, settings);
-        if (!instructions) return new Response("Unknown plant", { status: 404 });
+        const { scope, messages } = parsed.data;
+        const { ratingSnapshot } = await import("@/lib/hydro/rating-public.server");
+        const settings = {
+          ...parsed.data.settings,
+          aiScores: (parsed.data.settings.aiWeight ?? 0) > 0 ? (await ratingSnapshot()).scores : {},
+        };
+        const baseInstructions = buildInstructions(scope, settings);
+        if (!baseInstructions) return new Response("Unknown plant", { status: 404 });
+        const instructions = `${baseInstructions}\n\n${responseLanguage(parsed.data.language)}`;
         const input = toInput(messages);
         if (input.length === 0) return new Response("No message", { status: 400 });
 
@@ -93,19 +102,21 @@ export const Route = createFileRoute("/api/agent")({
             let searches = 0;
             for (let step = 0; step < MAX_STEPS; step++) {
               writer.write({ type: "start-step" });
+              const policy = agentToolPolicy(scope.type, step, searches, MAX_STEPS, MAX_SEARCHES);
               const events = await streamResponse(
                 {
                   model: "openai/gpt-6-astra",
                   instructions,
                   input,
                   // Only the plant analysis looks beyond the screening data.
-                  tools:
-                    scope.type === "plant" && searches < MAX_SEARCHES
+                  tools: policy.webOnly
+                    ? [{ type: "web_search" as const }]
+                    : policy.searchAllowed
                       ? [...AGENT_TOOLS, { type: "web_search" as const }]
                       : AGENT_TOOLS,
                   max_tool_calls: MAX_SEARCHES,
                   // The last round must answer instead of asking for more data.
-                  tool_choice: step === MAX_STEPS - 1 ? "none" : "auto",
+                  tool_choice: policy.choice,
                   reasoning: { effort: "low" },
                 },
                 { signal: request.signal },

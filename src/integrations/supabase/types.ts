@@ -14,13 +14,131 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      hydro_rating_items: {
+        Row: {
+          ai_score: number | null
+          completed_at: string | null
+          credits: number
+          explanation: string | null
+          plant_id: string
+          position: number
+          searches: number
+          sources: NonNullable<Json>
+          state: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_score?: number | null
+          completed_at?: string | null
+          credits?: number
+          explanation?: string | null
+          plant_id: string
+          position: number
+          searches?: number
+          sources?: NonNullable<Json>
+          state?: string
+          version: string
+        }
+        Update: {
+          ai_score?: number | null
+          completed_at?: string | null
+          credits?: number
+          explanation?: string | null
+          plant_id?: string
+          position?: number
+          searches?: number
+          sources?: NonNullable<Json>
+          state?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hydro_rating_items_version_fkey"
+            columns: ["version"]
+            isOneToOne: false
+            referencedRelation: "hydro_rating_jobs"
+            referencedColumns: ["version"]
+          },
+        ]
+      }
+      hydro_rating_jobs: {
+        Row: {
+          created_at: string
+          lease_token: string | null
+          lease_until: string | null
+          pause_reason: string | null
+          status: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          lease_token?: string | null
+          lease_until?: string | null
+          pause_reason?: string | null
+          status?: string
+          version: string
+        }
+        Update: {
+          created_at?: string
+          lease_token?: string | null
+          lease_until?: string | null
+          pause_reason?: string | null
+          status?: string
+          version?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_hydro_ratings: {
+        Args: { p_resume: boolean; p_token: string; p_version: string }
+        Returns: {
+          ai_score: number | null
+          completed_at: string | null
+          credits: number
+          explanation: string | null
+          plant_id: string
+          position: number
+          searches: number
+          sources: NonNullable<Json>
+          state: string
+          version: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "hydro_rating_items"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      finish_hydro_rating: {
+        Args: {
+          p_credits: number
+          p_explanation: string
+          p_id: string
+          p_score: number
+          p_searches: number
+          p_sources: Json
+          p_token: string
+          p_version: string
+        }
+        Returns: boolean
+      }
+      hydro_rating_snapshot: { Args: { p_version: string }; Returns: Json }
+      release_hydro_rating_batch: {
+        Args: {
+          p_error?: string
+          p_id?: string
+          p_token: string
+          p_version: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

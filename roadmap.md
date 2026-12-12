@@ -13,3 +13,14 @@
 
 - [x] Kandidatvy: kort AI-sammanfattning först, frågerad, screening bakom knapp och tydlig fältplan
 - [x] Kartlyft och varmare färger: varm palett, gatukarta-växel, markeringsring, skalstock
+
+- [x] Justerbar modell/AI-viktning: ruta, betyg, gemensam lagring och skyddad kö för alla kandidater
+- [ ] Aktivera och provköra hela AI-betygskön: väntar på startskydd; inget teamlösenord tillhandahölls
+
+- [x] Spara senaste kontrollerade appversionen för GitHub-synken (Anton)
+- [ ] Bekräfta GitHub-synk: användaren kontrollerar anslutningens status i Projektinställningar → Git
+
+- [x] Webbsökning som standard vid platsanalys (Oliver)
+- [x] Gatukarta som förvald kartvy (Oliver)
+
+- [x] Språkval svenska/engelska för appen och AI-svaren (Uno)

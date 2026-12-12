@@ -5,6 +5,7 @@ import type { CircleMarker, LayerGroup, Map as LeafletMap, Marker, TileLayer } f
 import { useEffect, useRef, useState } from "react";
 
 import type { Klass } from "@/lib/hydro/types";
+import { useLanguage } from "./LanguageProvider";
 
 type Leaflet = typeof import("leaflet");
 
@@ -62,6 +63,7 @@ export function MapView({
   selected: { lat: number; lon: number } | null;
   onSelect: (id: string) => void;
 }) {
+  const { t } = useLanguage();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
   const markers = useRef<LayerGroup | null>(null);
@@ -103,10 +105,6 @@ export function MapView({
       [35, -11],
       [67, 30],
     ]);
-    m.attributionControl.addAttribution("Gränser: Natural Earth");
-    leaflet.control
-      .zoom({ position: "topright", zoomInTitle: "Zooma in", zoomOutTitle: "Zooma ut" })
-      .addTo(m);
     leaflet.control.scale({ position: "bottomright", imperial: false, maxWidth: 110 }).addTo(m);
     m.on("zoomend", () => {
       const scale = zoomScale(m.getZoom());
@@ -130,6 +128,20 @@ export function MapView({
       setReady(false);
     };
   }, [leaflet]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!leaflet || !ready || !m) return;
+    const attribution = t("Gränser: Natural Earth");
+    m.attributionControl.addAttribution(attribution);
+    const zoom = leaflet.control
+      .zoom({ position: "topright", zoomInTitle: t("Zooma in"), zoomOutTitle: t("Zooma ut") })
+      .addTo(m);
+    return () => {
+      zoom.remove();
+      m.attributionControl.removeAttribution(attribution);
+    };
+  }, [leaflet, ready, t]);
 
   // Country shapes: filled land on the plain map, borders only over the street map.
   useEffect(() => {

@@ -1,4 +1,5 @@
 import type { Fdc, Klass, Plant, RankSettings, Scenario } from "./types";
+import { blendRating } from "./rating";
 
 /** Probability that flow and geometry can meet the criteria in the chosen scenario. */
 export function pk(p: Plant, k: Scenario): number {
@@ -50,11 +51,46 @@ export function activePlants(all: ReadonlyArray<Plant>, mastr: boolean): Plant[]
   return mastr ? [...all] : all.filter((p) => p.src !== "MASTR");
 }
 
-/** Plants with a score above zero, best first, optionally limited to one country. */
+/** Original ranking score normalized across the whole active candidate pool, not the country filter. */
+export function modelRatings(
+  plants: ReadonlyArray<Plant>,
+  s: Pick<RankSettings, "k" | "ice" | "iceFreePct">,
+): Map<string, number> {
+  const values = plants.filter((p) => !isExcluded(p)).map((p) => [p.id, score(p, s)] as const);
+  const maximum = values.reduce((max, [, value]) => Math.max(max, value), 0);
+  return new Map(values.map(([id, value]) => [id, maximum > 0 ? (100 * value) / maximum : 0]));
+}
+
+export function candidateRatings(
+  plants: ReadonlyArray<Plant>,
+  s: Pick<RankSettings, "k" | "ice" | "iceFreePct" | "aiWeight" | "aiScores">,
+): Map<string, number | null> {
+  return new Map(
+    [...modelRatings(plants, s)].map(([id, model]) => [
+      id,
+      blendRating(model, s.aiScores?.[id], s.aiWeight ?? 0),
+    ]),
+  );
+}
+
+/** Original order at zero AI; rated candidates first while AI coverage is incomplete. */
 export function ranked(
   plants: ReadonlyArray<Plant>,
-  s: Pick<RankSettings, "k" | "ice" | "iceFreePct" | "country">,
+  s: Pick<RankSettings, "k" | "ice" | "iceFreePct" | "country" | "aiWeight" | "aiScores">,
 ): Plant[] {
+  if ((s.aiWeight ?? 0) > 0) {
+    const ratings = candidateRatings(plants, s);
+    return plants
+      .filter((p) => !isExcluded(p) && (!s.country || p.c === s.country))
+      .toSorted((a, b) => {
+        const av = ratings.get(a.id) ?? null;
+        const bv = ratings.get(b.id) ?? null;
+        if (av === null && bv === null) return score(b, s) - score(a, s);
+        if (av === null) return 1;
+        if (bv === null) return -1;
+        return bv - av || score(b, s) - score(a, s);
+      });
+  }
   return plants
     .filter((p) => (!s.country || p.c === s.country) && score(p, s) > 0)
     .toSorted((a, b) => score(b, s) - score(a, s));

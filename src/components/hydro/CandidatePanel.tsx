@@ -1,3 +1,4 @@
+import { useLanguage } from "./LanguageProvider";
 import { ArrowRight, ClipboardList, ListChecks, Telescope } from "lucide-react";
 
 import { Shimmer } from "@/components/ai-elements/shimmer";
@@ -5,6 +6,7 @@ import type { Plant } from "@/lib/hydro/types";
 
 import { AgentPanel, type AgentSession } from "./AgentPanel";
 import { ACT_BUTTON, AgentMark } from "./bits";
+import { CandidateRating } from "./CandidateRating";
 
 /** The concise AI-first landing view; screening remains a separate, unchanged view. */
 export function CandidatePanel({
@@ -15,6 +17,10 @@ export function CandidatePanel({
   onAnalysis,
   onSelectPlant,
   onSaved,
+  rating,
+  modelRating,
+  aiRating,
+  aiWeight,
 }: {
   plant: Plant;
   session: AgentSession | null;
@@ -23,16 +29,28 @@ export function CandidatePanel({
   onAnalysis: () => void;
   onSelectPlant: (id: string) => void;
   onSaved: () => void;
+  rating: number | null;
+  modelRating: number;
+  aiRating: number | undefined;
+  aiWeight: number;
 }) {
+  const { t } = useLanguage();
   return (
-    <section aria-label="Kandidatens AI-sammanfattning">
+    <section aria-label={t("Kandidatens AI-sammanfattning")}>
       <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-primary uppercase">
-        <AgentMark className="size-5" /> AI-sammanfattning
+        <AgentMark className="size-5" /> {t(" AI-sammanfattning")}
       </div>
       <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">{plant.n}</h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        {plant.id} · {plant.c} · scenario i screeninginställningarna
+        {plant.id} · {plant.c} {t(" · scenario i screeninginställningarna")}
       </p>
+      <CandidateRating
+        plantId={plant.id}
+        rating={rating}
+        modelRating={modelRating}
+        aiRating={aiRating}
+        weight={aiWeight}
+      />
       {session ? (
         <AgentPanel
           key={session.key}
@@ -43,14 +61,14 @@ export function CandidatePanel({
           onSaved={onSaved}
         />
       ) : (
-        <Shimmer className="py-5 text-sm">Förbereder en kort sammanfattning…</Shimmer>
+        <Shimmer className="py-5 text-sm">{t("Förbereder en kort sammanfattning…")}</Shimmer>
       )}
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={onScreening} className={ACT_BUTTON}>
-          <ListChecks className="size-4" /> Visa screeningdata
+          <ListChecks className="size-4" /> {t(" Visa screeningdata")}
         </button>
         <button type="button" onClick={onAnalysis} className={ACT_BUTTON}>
-          <Telescope className="size-4" /> Bredare analys (AI)
+          <Telescope className="size-4" /> {t(" Bredare analys (AI)")}
         </button>
       </div>
       <button
@@ -60,9 +78,9 @@ export function CandidatePanel({
       >
         <ClipboardList className="size-6" />
         <span>
-          <b className="block text-sm">Skapa fältplan</b>
+          <b className="block text-sm">{t("Skapa fältplan")}</b>
           <span className="mt-0.5 block text-xs opacity-80">
-            Mätningar och checklista för platsbesöket
+            {t("Mätningar och checklista för platsbesöket")}
           </span>
         </span>
         <ArrowRight className="size-4" />

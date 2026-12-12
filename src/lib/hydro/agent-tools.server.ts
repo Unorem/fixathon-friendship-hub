@@ -4,6 +4,7 @@ import { getScreening } from "./data.server";
 import { iceClass } from "./format";
 import {
   activePlants,
+  candidateRatings,
   distanceKm,
   iceFactor,
   klass,
@@ -26,6 +27,8 @@ export type PlantRow = {
   capacity_mw: number | null;
   verdict: string;
   probability_pct: number;
+  priority_rating: number | null;
+  ai_rating: number | null;
   median_flow_m3s: number;
   rank: number | null;
   distance_km?: number;
@@ -46,6 +49,9 @@ function row(p: Plant, s: RankSettings, ranks: Map<string, number>): PlantRow {
     capacity_mw: p.mw,
     verdict: klass(p, s.k),
     probability_pct: round(pk(p, s.k) * 100, 1),
+    priority_rating:
+      candidateRatings(activePlants(getScreening().payload.plants, s.mastr), s).get(p.id) ?? null,
+    ai_rating: s.aiScores?.[p.id] ?? null,
     median_flow_m3s: p.q50,
     rank: ranks.get(p.id) ?? null,
   };
@@ -74,6 +80,10 @@ export function describePlant(p: Plant, s: RankSettings) {
       probability_pct: round(pk(p, s.k) * 100, 1),
       rank_in_europe: ranks.get(p.id) ?? null,
       ranking_score: round(score(p, s), 4),
+      weighted_priority_rating:
+        candidateRatings(activePlants(payload.plants, s.mastr), s).get(p.id) ?? null,
+      ai_rating: s.aiScores?.[p.id] ?? null,
+      ai_weight_pct: s.aiWeight ?? 0,
       next_measurement: p.nm,
     },
     modelled_flow: {

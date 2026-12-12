@@ -1,5 +1,20 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797081728503,
+      "tag": "0000_hydro_ai_ratings",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797082230294,
+      "tag": "0001_protect_hydro_rating_lease",
+      "breakpoints": true
+    }
+  ]
 }

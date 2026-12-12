@@ -23,8 +23,10 @@ import {
 } from "@/lib/hydro/analysis.server";
 import { getScreening } from "@/lib/hydro/data.server";
 import { rankSettingsSchema } from "@/lib/hydro/types";
+import { responseLanguage } from "@/lib/hydro/i18n";
 
 const bodySchema = z.object({
+  language: z.enum(["sv", "en"]).default("sv"),
   id: z.string().max(40),
   settings: rankSettingsSchema,
   tier: z.enum(["standard", "deep"]),
@@ -52,7 +54,7 @@ export const Route = createFileRoute("/api/analyze")({
       POST: async ({ request }) => {
         const parsed = bodySchema.safeParse(await request.json().catch(() => null));
         if (!parsed.success) return new Response("Invalid request", { status: 400 });
-        const { id, settings, tier, cacheKey } = parsed.data;
+        const { id, settings, tier, cacheKey, language } = parsed.data;
         const plant = getScreening().byId.get(id);
         if (!plant) return new Response("Unknown plant", { status: 404 });
 
@@ -70,9 +72,10 @@ export const Route = createFileRoute("/api/analyze")({
               const events = await streamResponse(
                 {
                   model: model.id,
-                  instructions: analysisInstructions(now.slice(0, 10)),
+                  instructions: `${analysisInstructions(now.slice(0, 10))}\n\n${responseLanguage(language, true)}`,
                   input: `Dossier (JSON):\n${JSON.stringify(dossier)}`,
                   tools: [{ type: "web_search" }],
+                  tool_choice: "required",
                   max_tool_calls: MAX_SEARCHES,
                   reasoning: { effort: "low" },
                   text: {
@@ -131,6 +134,7 @@ export const Route = createFileRoute("/api/analyze")({
                 send({
                   type: "result",
                   run: {
+                    language,
                     runId: crypto.randomUUID(),
                     plantId: plant.id,
                     plantName: plant.n,

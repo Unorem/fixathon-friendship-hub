@@ -1,3 +1,4 @@
+import { useLanguage } from "./LanguageProvider";
 import { Chat } from "@ai-sdk/react";
 import { useQuery } from "@tanstack/react-query";
 import { DefaultChatTransport, type UIMessage } from "ai";
@@ -7,8 +8,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import geoUrl from "@/data/europe.json?url";
 import dataUrl from "@/data/plants.json?url";
-import { f } from "@/lib/hydro/format";
-import { activePlants, expectedSites, isExcluded, klass, pk, ranked } from "@/lib/hydro/model";
+
+import { chatKey } from "@/lib/hydro/i18n";
+import {
+  activePlants,
+  candidateRatings,
+  expectedSites,
+  isExcluded,
+  klass,
+  modelRatings,
+  pk,
+  ranked,
+} from "@/lib/hydro/model";
 import { payloadSchema, type Plant } from "@/lib/hydro/types";
 import { cn } from "@/lib/utils";
 import {
@@ -31,6 +42,9 @@ import { EUROPE, MapView, type MapPoint, type MapTarget } from "./MapView";
 import { DEFAULT_SETTINGS, rankSettings, type ViewSettings } from "./settings";
 import { InfoSections, Shortlist } from "./SidePanels";
 import { usePlantAnalysis } from "./use-analysis";
+import { RatingControls } from "./RatingControls";
+import { useRatings } from "./use-ratings";
+import { LanguageSelector } from "./LanguageProvider";
 
 function isFeatureCollection(v: unknown): v is FeatureCollection {
   return (
@@ -64,9 +78,10 @@ function Kpi({
   hi?: boolean;
   title?: string;
 }) {
+  const { t } = useLanguage();
   return (
     <div
-      title={title}
+      title={t(title)}
       className={cn(
         "rounded-xl px-3 py-1.5 whitespace-nowrap",
         hi
@@ -75,12 +90,13 @@ function Kpi({
       )}
     >
       <b className="tabular block font-display text-lg leading-tight font-semibold">{value}</b>
-      <span className="text-[11px] opacity-80">{label}</span>
+      <span className="text-[11px] opacity-80">{t(label)}</span>
     </div>
   );
 }
 
 export function HydroApp() {
+  const { t, language, f } = useLanguage();
   const data = useQuery({
     queryKey: ["hydro-screening"],
     queryFn: async () => payloadSchema.parse(await fetchJson(dataUrl)),
@@ -127,9 +143,20 @@ export function HydroApp() {
     () => plants.find((p) => p.id === selectedId) ?? null,
     [plants, selectedId],
   );
-  const top = useMemo(() => ranked(plants, settings), [plants, settings]);
+  const candidateCount = all?.filter((p) => !isExcluded(p)).length ?? 0;
+  const ratings = useRatings(candidateCount);
+  const weightedSettings = useMemo(
+    () => ({ ...settings, aiScores: ratings.snapshot?.scores ?? {} }),
+    [settings, ratings.snapshot],
+  );
+  const top = useMemo(() => ranked(plants, weightedSettings), [plants, weightedSettings]);
+  const modelValues = useMemo(() => modelRatings(plants, settings), [plants, settings]);
+  const ratingValues = useMemo(
+    () => candidateRatings(plants, weightedSettings),
+    [plants, weightedSettings],
+  );
   const forAnalysis = useMemo(() => rankSettings(settings), [settings]);
-  const analysis = usePlantAnalysis(selected, forAnalysis);
+  const analysis = usePlantAnalysis(selected, forAnalysis, language);
   const openAnalysis = () => {
     setAnalysisOpen(true);
     // A saved run for the same plant, settings and model is shown again and costs nothing.
@@ -155,10 +182,10 @@ export function HydroApp() {
           cls,
           radius: cls === "unsuitable" ? 3 : 4 + Math.min(Math.sqrt(p.e * 40), 9),
           title: `${p.n} (${p.c})`,
-          sub: `${cls === "unsuitable" ? "utesluten" : `P ${f(pk(p, k) * 100)} %`} · Q50 ${f(p.q50)} m³/s`,
+          sub: `${cls === "unsuitable" ? t("Utesluten") : `P ${f(pk(p, k) * 100)} %`} · Q50 ${f(p.q50)} m³/s`,
         };
       });
-  }, [plants, settings]);
+  }, [plants, settings, t, f]);
   const ring = useMemo(
     () => (selected ? { lat: selected.lat, lon: selected.lon } : null),
     [selected],
@@ -197,7 +224,7 @@ export function HydroApp() {
 
   const createSession = useCallback(
     async (scope: AgentScope, plant?: Plant): Promise<AgentSession> => {
-      const key = scope.type === "plant" ? `plant:${scope.id}` : "shortlist";
+      const key = chatKey(scope, language);
       let chat = chats.current.get(key);
       if (!chat) {
         chat = new Chat<UIMessage>({
@@ -205,29 +232,34 @@ export function HydroApp() {
           messages: await loadChat(key),
           transport: new DefaultChatTransport({
             api: "/api/agent",
-            body: () => ({ scope, settings: rankSettings(latestSettings.current) }),
+            body: () => ({ scope, settings: rankSettings(latestSettings.current), language }),
           }),
         });
         chats.current.set(key, chat);
       }
-      const first = plant
-        ? "Ge en mycket kort sammanfattning av den här platsen, högst 60 ord. Skriv en kort bedömning, viktigaste osäkerheten och nästa mätning. Följ reglerna om källor och märkning. Inga långa avsnitt eller tabeller."
-        : "Analysera undersökningslistan.";
+      const first =
+        language === "en"
+          ? plant
+            ? "Give a very brief summary of this location, at most 60 words. Include a short assessment, the main uncertainty and next field measurement. Search the web, cite retrieved sources and label inferences. No long sections or tables."
+            : "Analyse the survey shortlist in English."
+          : plant
+            ? "Ge en mycket kort sammanfattning av den här platsen, högst 60 ord. Skriv en kort bedömning, viktigaste osäkerheten och nästa mätning. Följ reglerna om källor och märkning. Inga långa avsnitt eller tabeller."
+            : "Analysera undersökningslistan.";
       const result: AgentSession = {
         key,
         chat,
-        title: plant ? plant.n : "Undersökningslistan",
+        title: plant ? plant.n : t("Undersökningslistan"),
         subtitle: plant
           ? `${plant.id} · ${plant.c} · scenario ×${latestSettings.current.k}`
-          : `${latestSettings.current.country || "Hela Europa"} · scenario ×${latestSettings.current.k}`,
+          : `${latestSettings.current.country || t("Hela Europa")} · scenario ×${latestSettings.current.k}`,
         suggestions: plant
-          ? [first, "Vem äger verket och vilka tillstånd gäller?", "Hur ser grannverken ut?"]
-          : [first, "Vilka tre verk bör mätas först?"],
+          ? [first, t("Vem äger verket och vilka tillstånd gäller?"), t("Hur ser grannverken ut?")]
+          : [first, t("Vilka tre verk bör mätas först?")],
       };
       if (chat.messages.length === 0) void chat.sendMessage({ text: first });
       return result;
     },
-    [],
+    [language, t],
   );
 
   const openAgent = async (scope: AgentScope, plant?: Plant) => {
@@ -257,13 +289,13 @@ export function HydroApp() {
     return (
       <div className="flex min-h-screen items-center justify-center p-6 text-center">
         <div>
-          <p className="font-semibold">Screeningdatan kunde inte laddas.</p>
+          <p className="font-semibold">{t("Screeningdatan kunde inte laddas.")}</p>
           <button
             type="button"
             onClick={() => void data.refetch()}
             className="mt-3 cursor-pointer rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground"
           >
-            Försök igen
+            {t("Försök igen")}
           </button>
         </div>
       </div>
@@ -276,38 +308,45 @@ export function HydroApp() {
   return (
     <div className="flex min-h-screen flex-col text-sm lg:h-screen">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-deep bg-header px-5 py-2.5 text-deep-foreground">
+        <LanguageSelector />
         <div className="flex items-center gap-2.5">
           <AgentMark className="size-8" inverted />
           <div>
             <h1 className="font-display text-lg leading-none font-bold tracking-tight">
-              Hydro-Screen <span className="font-medium opacity-60">Europa</span>
+              {t("Hydro-Screen ")}
+              <span className="font-medium opacity-60">{t("Europa")}</span>
             </h1>
-            <p className="mt-1 text-[11.5px] leading-none opacity-70">Var ska vi mäta först?</p>
+            <p className="mt-1 text-[11.5px] leading-none opacity-70">
+              {t("Var ska vi mäta först?")}
+            </p>
           </div>
         </div>
         <button
           type="button"
-          title="Om verktyget"
-          aria-label="Om verktyget"
+          title={t("Om verktyget")}
+          aria-label={t("Om verktyget")}
           aria-expanded={about}
           onClick={() => setAbout((v) => !v)}
           className="size-6 cursor-pointer rounded-full border border-deep-foreground/45 text-xs font-semibold transition-colors hover:bg-deep-foreground/15"
         >
-          i
+          {t("i")}
         </button>
         {meta ? (
           <div className="flex flex-wrap gap-2 lg:ml-auto">
             <Kpi
               value={f(meta.total - (settings.mastr ? 0 : meta.total_mastr))}
-              label="Screenade verk"
+              label={t("Screenade verk")}
             />
-            <Kpi value={f(plants.length)} label="Placerade på en älv" />
-            <Kpi value={f(candidates)} label="Kandidater" />
+            <Kpi value={f(plants.length)} label={t("Placerade på en älv")} />
+            <Kpi value={f(candidates)} label={t("Kandidater")} />
             <Kpi
               hi
               value={`≈ ${f(expectedSites(plants, 2))}–${f(expectedSites(plants, 5))}`}
-              label="Förväntat lämpliga platser*"
-              title={`Summan av modellerade sannolikheter över alla verk, scenario ×2 till ×5. Inte kalibrerad; ×1 (flödet fördelat över hela flodbredden) ger ${f(expectedSites(plants, 1))}.`}
+              label={t("Förväntat lämpliga platser*")}
+              title={t(
+                "Summan av modellerade sannolikheter över alla verk, scenario ×2 till ×5. Inte kalibrerad; ×1 (flödet fördelat över hela flodbredden) ger {{0}}.",
+                [f(expectedSites(plants, 1))],
+              )}
             />
           </div>
         ) : null}
@@ -315,9 +354,9 @@ export function HydroApp() {
       {about ? (
         <div className="bg-deep-soft px-5 py-2.5 text-[13px] text-deep-foreground/90">
           <p className="max-w-[880px]">
-            Screenar befintliga vattenkraftverk efter platser där en hydrokinetisk turbin skulle
-            kunna fungera i älven strax nedströms, och talar om för mätteamet vilka som ska
-            undersökas först. Inget verk kallas ”lämpligt”: djup och hastighet kräver fältmätning.
+            {t(
+              "Screenar befintliga vattenkraftverk efter platser där en hydrokinetisk turbin skulle kunna fungera i älven strax nedströms, och talar om för mätteamet vilka som ska undersökas först. Inget verk kallas ”lämpligt”: djup och hastighet kräver fältmätning.",
+            )}
           </p>
         </div>
       ) : null}
@@ -332,7 +371,15 @@ export function HydroApp() {
             selected={ring}
             onSelect={setSelectedId}
           />
-          <Controls settings={settings} countries={countries} onChange={change} />
+          <div className="absolute top-3 left-3 z-10 flex max-h-[calc(100%-140px)] max-w-[calc(100%-24px)] flex-col gap-3 overflow-auto sm:flex-row">
+            <Controls settings={settings} countries={countries} onChange={change} />
+            <RatingControls
+              weight={settings.aiWeight}
+              onWeight={(aiWeight) => change({ aiWeight })}
+              candidates={candidateCount}
+              ratings={ratings}
+            />
+          </div>
           <Legend />
           <MapTools
             tiles={settings.tiles}
@@ -341,7 +388,7 @@ export function HydroApp() {
           />
           {data.isPending ? (
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/70 text-muted-foreground">
-              Laddar screeningen…
+              {t("Laddar screeningen…")}
             </div>
           ) : null}
         </div>
@@ -357,21 +404,27 @@ export function HydroApp() {
                 onAnalysis={openAnalysis}
                 onSelectPlant={focusPlant}
                 onSaved={refreshSaved}
+                rating={ratingValues.get(selected.id) ?? null}
+                modelRating={modelValues.get(selected.id) ?? 0}
+                aiRating={ratings.snapshot?.scores[selected.id]}
+                aiWeight={settings.aiWeight}
               />
             ) : (
               <div className="flex items-start gap-3 rounded-xl border border-dashed border-border bg-muted px-3.5 py-3 text-[13px] text-muted-foreground">
                 <MousePointerClick className="mt-0.5 size-4 shrink-0 text-primary" />
-                <p>{HINT}</p>
+                <p>{t(HINT)}</p>
               </div>
             )}
           </div>
           <Shortlist
             list={top}
-            settings={settings}
+            settings={weightedSettings}
+            ratingValues={ratingValues}
+            modelValues={modelValues}
             selectedId={selectedId}
             onSelect={focusPlant}
             onAgent={() => void openAgent({ type: "shortlist" })}
-            hasSavedAnalysis={saved.includes("shortlist")}
+            hasSavedAnalysis={saved.includes(chatKey({ type: "shortlist" }, language))}
           />
           {meta ? <InfoSections plants={plants} settings={settings} meta={meta} /> : null}
         </aside>
@@ -381,14 +434,19 @@ export function HydroApp() {
         <Sheet open onOpenChange={setScreeningOpen}>
           <SheetContent className="w-full overflow-auto sm:max-w-xl">
             <SheetHeader className="mb-4 pr-8 text-left">
-              <SheetTitle>Screeningdata</SheetTitle>
-              <SheetDescription>Modellens underlag för {selected.n}</SheetDescription>
+              <SheetTitle>{t("Screeningdata")}</SheetTitle>
+              <SheetDescription>
+                {t("Modellens underlag för ")}
+                {selected.n}
+              </SheetDescription>
             </SheetHeader>
             <DetailPanel
               plant={selected}
               fdc={meta.fdc}
               settings={settings}
-              hasSavedAnalysis={saved.includes(`plant:${selected.id}`)}
+              hasSavedAnalysis={saved.includes(
+                chatKey({ type: "plant", id: selected.id }, language),
+              )}
               onPlan={() => {
                 setScreeningOpen(false);
                 setPlanOpen(true);

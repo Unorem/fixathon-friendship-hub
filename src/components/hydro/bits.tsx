@@ -1,3 +1,4 @@
+import { useLanguage } from "./LanguageProvider";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
@@ -44,11 +45,12 @@ export function Check({
   title: string;
   children: ReactNode;
 }) {
+  const { t } = useLanguage();
   return (
     <div className="grid grid-cols-[22px_minmax(0,1fr)] gap-x-2 border-b border-border py-2.5 last:border-0">
       <div className={cn("mt-1 size-3.5 rounded-full", LIGHT[color])} />
       <div>
-        <b className="font-semibold">{title}</b>
+        <b className="font-semibold">{t(title)}</b>
         <div className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">{children}</div>
       </div>
     </div>
@@ -56,9 +58,10 @@ export function Check({
 }
 
 export function Stat({ label, value }: { label: ReactNode; value: ReactNode }) {
+  const { t } = useLanguage();
   return (
     <div className="tabular flex justify-between gap-3 border-b border-border py-1.5 text-[13px]">
-      <span>{label}</span>
+      <span>{typeof label === "string" ? t(label) : label}</span>
       <b className="text-right">{value}</b>
     </div>
   );

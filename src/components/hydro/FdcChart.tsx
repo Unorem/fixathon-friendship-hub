@@ -1,4 +1,5 @@
-import { f } from "@/lib/hydro/format";
+import { useLanguage } from "./LanguageProvider";
+
 import { neededFlow, shareAbove } from "@/lib/hydro/model";
 import type { Fdc, Plant, Scenario } from "@/lib/hydro/types";
 
@@ -21,6 +22,7 @@ export function FdcChart({
   k: Scenario;
   className?: string;
 }) {
+  const { t, f } = useLanguage();
   const e = fdc.exceedance_pct;
   const top = plant.q50 * (fdc.p90[0] ?? 1);
   const x = (pct: number) => L + ((W - L - R) * pct) / 100;
@@ -31,7 +33,7 @@ export function FdcChart({
   const ny = y(need);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className={className ?? "my-1.5 block h-auto w-full"} role="img">
-      <title>Varaktighetskurva</title>
+      <title>{t("Varaktighetskurva")}</title>
       <polygon
         points={`${line(fdc.p90).join(" ")} ${line(fdc.p10).toReversed().join(" ")}`}
         className="fill-primary/15"
@@ -66,7 +68,8 @@ export function FdcChart({
         strokeLinejoin="round"
         paintOrder="stroke"
       >
-        behövs {f(need)} m³/s
+        {t("behövs ")}
+        {f(need)} {t(" m³/s")}
       </text>
       <g className="fill-muted-foreground text-[10px]">
         <text x={L} y={H - 16}>
@@ -79,7 +82,7 @@ export function FdcChart({
           100 %
         </text>
         <text x={(L + W - R) / 2} y={H - 1} textAnchor="middle">
-          andel av tiden flödet överskrids
+          {t("andel av tiden flödet överskrids")}
         </text>
         <text x={L - 4} y={T + 8} textAnchor="end">
           {f(top)}

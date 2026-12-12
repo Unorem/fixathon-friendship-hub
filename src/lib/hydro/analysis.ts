@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { englishAnalysisText } from "./analysis-text";
 
 /** The two engines of the wider analysis; prices are Gateway credits per token. */
 export const ANALYSIS_MODELS = {
@@ -62,6 +63,7 @@ export type Analysis = z.infer<typeof analysisSchema>;
 export type Finding = z.infer<typeof findingSchema>;
 
 export const runSchema = z.object({
+  language: z.enum(["sv", "en"]).default("sv"),
   runId: z.string(),
   plantId: z.string(),
   plantName: z.string(),
@@ -135,6 +137,7 @@ const list = (items: string[]) => (items.length ? items.map((t) => `- ${t}`) : [
 
 /** The run as plain text, for pasting into a mail or a report. */
 export function runToText(run: AnalysisRun): string {
+  if (run.language === "en") return englishAnalysisText(run);
   const r = run.result;
   return [
     `Bredare analys (AI): ${run.plantName} (${run.plantId})`,

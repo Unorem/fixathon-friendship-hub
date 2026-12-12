@@ -2,13 +2,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { analyzeEventSchema, type AnalysisRun, type AnalysisTier } from "@/lib/hydro/analysis";
 import type { Plant, RankSettings } from "@/lib/hydro/types";
+import type { Language } from "@/lib/hydro/i18n";
 
 import { loadRuns, saveRun } from "./analysis-store";
 
 const FAILED = "Analysen kunde inte genomföras. Inget resultat sparades. Försök igen.";
 
 /** One run is the same question again when the plant, the settings that shape the dossier and the model match. */
-function cacheKeyOf(plantId: string, s: RankSettings, tier: AnalysisTier): string {
+function cacheKeyOf(
+  plantId: string,
+  s: RankSettings,
+  tier: AnalysisTier,
+  language: Language,
+): string {
   return [
     plantId,
     `k${s.k}`,
@@ -16,6 +22,7 @@ function cacheKeyOf(plantId: string, s: RankSettings, tier: AnalysisTier): strin
     s.iceFreePct,
     `m${Number(s.mastr)}`,
     tier,
+    ...(language === "en" ? ["en"] : []),
   ].join("|");
 }
 
@@ -36,7 +43,11 @@ export type PlantAnalysis = {
 };
 
 /** The wider AI analysis for the selected plant: saved runs, the run in flight and what to show. */
-export function usePlantAnalysis(plant: Plant | null, settings: RankSettings): PlantAnalysis {
+export function usePlantAnalysis(
+  plant: Plant | null,
+  settings: RankSettings,
+  language: Language = "sv",
+): PlantAnalysis {
   const plantId = plant?.id ?? null;
   const [runs, setRuns] = useState<AnalysisRun[]>([]);
   const [shownId, setShownId] = useState<string | null>(null);
@@ -45,17 +56,17 @@ export function usePlantAnalysis(plant: Plant | null, settings: RankSettings): P
   const [error, setError] = useState<string | null>(null);
   const [fromCache, setFromCache] = useState(false);
   const [include, setInclude] = useState(true);
-  const current = useRef(plantId);
+  const current = useRef(`${plantId ?? ""}|${language}`);
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    current.current = plantId;
-    const saved = plantId ? loadRuns(plantId) : [];
+    current.current = `${plantId ?? ""}|${language}`;
+    const saved = plantId ? loadRuns(plantId).filter((r) => r.language === language) : [];
     setRuns(saved);
     setShownId(saved[0]?.runId ?? null);
     setError(null);
     setFromCache(false);
-  }, [plantId]);
+  }, [plantId, language]);
 
   const run = useCallback(
     async (id: string, name: string, tier: AnalysisTier, cacheKey: string) => {
@@ -70,7 +81,7 @@ export function usePlantAnalysis(plant: Plant | null, settings: RankSettings): P
         const res = await fetch("/api/analyze", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ id, settings, tier, cacheKey }),
+          body: JSON.stringify({ id, settings, tier, cacheKey, language }),
           signal: controller.signal,
         });
         if (!res.ok || !res.body) throw new Error(`analyze ${res.status}`);
@@ -96,9 +107,9 @@ export function usePlantAnalysis(plant: Plant | null, settings: RankSettings): P
               failure = event.data.message;
               finished = true;
             } else {
-              const saved = saveRun(event.data.run);
+              const saved = saveRun(event.data.run).filter((r) => r.language === language);
               finished = true;
-              if (current.current === id) {
+              if (current.current === `${id}|${language}`) {
                 setRuns(saved);
                 setShownId(event.data.run.runId);
               }
@@ -109,16 +120,16 @@ export function usePlantAnalysis(plant: Plant | null, settings: RankSettings): P
       } catch {
         if (!controller.signal.aborted) failure = FAILED;
       }
-      if (failure && current.current === id) setError(failure);
+      if (failure && current.current === `${id}|${language}`) setError(failure);
       setFlight(null);
     },
-    [settings],
+    [settings, language],
   );
 
   const start = useCallback(
     (tier: AnalysisTier, force = false) => {
       if (!plant || flight) return;
-      const cacheKey = cacheKeyOf(plant.id, settings, tier);
+      const cacheKey = cacheKeyOf(plant.id, settings, tier, language);
       const hit = force ? undefined : runs.find((r) => r.cacheKey === cacheKey);
       if (hit) {
         setShownId(hit.runId);
@@ -128,7 +139,7 @@ export function usePlantAnalysis(plant: Plant | null, settings: RankSettings): P
       }
       void run(plant.id, plant.n, tier, cacheKey);
     },
-    [plant, flight, settings, runs, run],
+    [plant, flight, settings, runs, run, language],
   );
 
   const show = useCallback((runId: string) => {

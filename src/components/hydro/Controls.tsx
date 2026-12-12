@@ -1,6 +1,7 @@
+import { useLanguage } from "./LanguageProvider";
 import { Maximize2 } from "lucide-react";
 
-import { f, SCENARIO_HINT, SCENARIO_LABEL } from "@/lib/hydro/format";
+import { SCENARIO_HINT, SCENARIO_LABEL } from "@/lib/hydro/format";
 import { SCENARIOS } from "@/lib/hydro/types";
 import { cn } from "@/lib/utils";
 
@@ -20,10 +21,11 @@ export function Controls({
   countries: string[];
   onChange: (patch: Partial<ViewSettings>) => void;
 }) {
+  const { t, f } = useLanguage();
   return (
-    <div className="panel-float absolute top-3 left-3 z-10 max-h-[calc(100%-140px)] w-[308px] max-w-[calc(100%-24px)] overflow-auto px-3.5 py-3">
+    <div className="panel-float w-[308px] max-w-full shrink-0 self-start px-3.5 py-3">
       <h3 className="mb-2 font-display text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-        Hur mycket kan fåran koncentrera flödet?
+        {t("Hur mycket kan fåran koncentrera flödet?")}
       </h3>
       <div className="mb-1.5 flex gap-0.5 rounded-lg bg-muted p-0.5">
         {SCENARIOS.map((k) => (
@@ -39,14 +41,15 @@ export function Controls({
                 : "text-muted-foreground hover:bg-card hover:text-foreground",
             )}
           >
-            {SCENARIO_LABEL[k]}
+            {t(SCENARIO_LABEL[k])}
           </button>
         ))}
       </div>
-      <p className="mt-0.5 mb-2 text-xs text-muted-foreground">{SCENARIO_HINT[settings.k]}</p>
+      <p className="mt-0.5 mb-2 text-xs text-muted-foreground">{t(SCENARIO_HINT[settings.k])}</p>
 
       <label className={LABEL} htmlFor="pmin">
-        Dölj verk under <b>{f(settings.pmin * 100)} %</b> sannolikhet
+        {t("Dölj verk under ")}
+        <b>{f(settings.pmin * 100)} %</b> {t(" sannolikhet")}
       </label>
       <input
         id="pmin"
@@ -60,7 +63,7 @@ export function Controls({
       />
 
       <label className={LABEL} htmlFor="cty">
-        Land
+        {t("Land")}
       </label>
       <select
         id="cty"
@@ -68,7 +71,7 @@ export function Controls({
         onChange={(e) => onChange({ country: e.target.value })}
         className="w-full rounded-lg border border-border bg-card px-2 py-1.5 text-[13px]"
       >
-        <option value="">Hela Europa</option>
+        <option value="">{t("Hela Europa")}</option>
         {countries.map((c) => (
           <option key={c} value={c}>
             {c}
@@ -78,7 +81,7 @@ export function Controls({
 
       <details className="mt-1.5">
         <summary className="cursor-pointer text-[12.5px] font-semibold text-primary">
-          Fler val
+          {t("Fler val")}
         </summary>
         <label className={LABEL}>
           <input
@@ -86,7 +89,7 @@ export function Controls({
             checked={settings.unsuit}
             onChange={(e) => onChange({ unsuit: e.target.checked })}
           />{" "}
-          visa uteslutna verk (grå)
+          {t("visa uteslutna verk (grå)")}
         </label>
         <label className={LABEL}>
           <input
@@ -94,7 +97,7 @@ export function Controls({
             checked={settings.hphs}
             onChange={(e) => onChange({ hphs: e.target.checked })}
           />{" "}
-          inkludera pumpkraftverk
+          {t("inkludera pumpkraftverk")}
         </label>
         <label className={LABEL}>
           <input
@@ -102,7 +105,7 @@ export function Controls({
             checked={settings.mastr}
             onChange={(e) => onChange({ mastr: e.target.checked })}
           />{" "}
-          inkludera små tyska verk (MaStR; osäker position, saknar fallhöjd)
+          {t("inkludera små tyska verk (MaStR; osäker position, saknar fallhöjd)")}
         </label>
         <label className={LABEL}>
           <input
@@ -110,10 +113,10 @@ export function Controls({
             checked={settings.ice}
             onChange={(e) => onChange({ ice: e.target.checked })}
           />{" "}
-          räkna med isrisk i rangordningen (modell + antagande)
+          {t("räkna med isrisk i rangordningen (modell + antagande)")}
         </label>
         <label className={LABEL}>
-          Isfri andel vid kraftig is (antagande, %)
+          {t("Isfri andel vid kraftig is (antagande, %)")}
           <input
             type="number"
             min={20}
@@ -140,20 +143,21 @@ const LEGEND = [
 ];
 
 export function Legend() {
+  const { t } = useLanguage();
   return (
     <div className="panel-float absolute bottom-6 left-3 z-10 px-3 py-2 text-xs">
       {LEGEND.map((l) => (
-        <div key={l.label} title={l.title} className="my-0.5 flex items-center gap-1.5">
+        <div key={l.label} title={t(l.title)} className="my-0.5 flex items-center gap-1.5">
           <span
             className={cn(
               "inline-block size-3 rounded-full border border-card ring-1 ring-foreground/15",
               l.color,
             )}
           />
-          {l.label}
+          {t(l.label)}
         </div>
       ))}
-      <div className="text-muted-foreground">Större prick = mer förväntad energi</div>
+      <div className="text-muted-foreground">{t("Större prick = mer förväntad energi")}</div>
     </div>
   );
 }
@@ -173,12 +177,13 @@ export function MapTools({
   onTiles: (tiles: boolean) => void;
   onReset: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <div className="panel-float absolute right-3 bottom-12 z-10 flex items-center gap-1 p-1 text-xs">
-      <div role="group" aria-label="Kartbakgrund" className="flex gap-0.5">
+      <div role="group" aria-label={t("Kartbakgrund")} className="flex gap-0.5">
         {BASEMAPS.map((b) => (
           <button
-            key={b.label}
+            key={t(b.label)}
             type="button"
             aria-pressed={tiles === b.tiles}
             onClick={() => onTiles(b.tiles)}
@@ -189,14 +194,14 @@ export function MapTools({
                 : "text-muted-foreground hover:bg-accent hover:text-foreground",
             )}
           >
-            {b.label}
+            {t(b.label)}
           </button>
         ))}
       </div>
       <button
         type="button"
-        title="Visa hela Europa"
-        aria-label="Visa hela Europa"
+        title={t("Visa hela Europa")}
+        aria-label={t("Visa hela Europa")}
         onClick={onReset}
         className="cursor-pointer rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
       >

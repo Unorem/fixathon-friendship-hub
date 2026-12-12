@@ -1,6 +1,7 @@
+import { useLanguage } from "./LanguageProvider";
 import { useMemo, useState } from "react";
 
-import { f, KLASS_LABEL } from "@/lib/hydro/format";
+import { KLASS_LABEL } from "@/lib/hydro/format";
 import { expectedSites, iceFactor, isExcluded, klass, pk, ranked, score } from "@/lib/hydro/model";
 import { SCENARIOS, type Meta, type Plant } from "@/lib/hydro/types";
 import { cn } from "@/lib/utils";
@@ -18,9 +19,14 @@ function csvCell(v: string): string {
   return `"${v.replaceAll('"', '""')}"`;
 }
 
-function downloadCsv(list: Plant[], s: ViewSettings) {
+function downloadCsv(
+  list: Plant[],
+  s: ViewSettings & { aiScores?: Readonly<Record<string, number>> },
+  ratingValues: ReadonlyMap<string, number | null>,
+  modelValues: ReadonlyMap<string, number>,
+) {
   const head =
-    "rang,id,namn,land,typ,MW,scenario,P,klass,Q50_m3s,Q95_m3s,bredd_m,breddkalla,kravd_flodesfaktor,forv_GWh_per_100m2,isfaktor,isklass_kalla,nasta_matning";
+    "rang,id,namn,land,typ,MW,scenario,P,klass,Q50_m3s,Q95_m3s,bredd_m,breddkalla,kravd_flodesfaktor,forv_GWh_per_100m2,isfaktor,isklass_kalla,nasta_matning,ai_andel_pct,modellbetyg_0_100,ai_betyg_0_100,viktat_betyg_0_100";
   const rows = list
     .slice(0, 50)
     .map((p, i) =>
@@ -43,6 +49,10 @@ function downloadCsv(list: Plant[], s: ViewSettings) {
         iceFactor(p, s).toFixed(2),
         p.isrc === "s" ? "SWORD" : "modell",
         csvCell(p.nm),
+        s.aiWeight,
+        modelValues.get(p.id) ?? "",
+        s.aiScores?.[p.id] ?? "",
+        ratingValues.get(p.id) ?? "",
       ].join(","),
     );
   const url = URL.createObjectURL(new Blob([[head, ...rows].join("\n")], { type: "text/csv" }));
@@ -50,7 +60,7 @@ function downloadCsv(list: Plant[], s: ViewSettings) {
   a.href = url;
   a.download = "hydro-screen-urval.csv";
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 /** The survey shortlist: top 15 under the current settings. */
@@ -61,33 +71,48 @@ export function Shortlist({
   onSelect,
   onAgent,
   hasSavedAnalysis,
+  ratingValues,
+  modelValues,
 }: {
   list: Plant[];
-  settings: ViewSettings;
+  settings: ViewSettings & { aiScores?: Readonly<Record<string, number>> };
   selectedId: string | null;
   onSelect: (id: string) => void;
   onAgent: () => void;
   hasSavedAnalysis: boolean;
+  ratingValues: ReadonlyMap<string, number | null>;
+  modelValues: ReadonlyMap<string, number>;
 }) {
+  const { t, f } = useLanguage();
   return (
     <div className={SEC}>
-      <SectionTitle>Undersökningslista (topp 15)</SectionTitle>
+      <SectionTitle>{t("Undersökningslista (topp 15)")}</SectionTitle>
+      {settings.aiWeight > 0 ? (
+        <p className="mb-2 text-xs text-muted-foreground">
+          {100 - settings.aiWeight} {t(" % modell · ")}
+          {settings.aiWeight}{" "}
+          {t(" % AI. Saknade AI-betyg visas sist. P är fortfarande modellens sannolikhet.")}
+        </p>
+      ) : null}
       <table className="tabular w-full border-collapse text-[13px]">
         <thead>
           <tr className="text-left text-[11px] text-muted-foreground">
             <th className="border-b border-border px-0.5 py-1 font-semibold">#</th>
-            <th className="border-b border-border px-0.5 py-1 font-semibold">Verk</th>
-            <th className="border-b border-border px-0.5 py-1 font-semibold">P</th>
+            <th className="border-b border-border px-0.5 py-1 font-semibold">{t("Verk")}</th>
+            <th className="border-b border-border px-0.5 py-1 font-semibold">{t("P")}</th>
+            {settings.aiWeight > 0 ? (
+              <th className="border-b border-border px-0.5 py-1 font-semibold">{t("Betyg")}</th>
+            ) : null}
             <th className="border-b border-border px-0.5 py-1 text-right font-semibold">
-              Q50 m³/s
+              {t("Q50 m³/s")}
             </th>
           </tr>
         </thead>
         <tbody>
           {list.length === 0 ? (
             <tr>
-              <td colSpan={4} className="py-1 text-muted-foreground">
-                Inga verk klarar det här urvalet.
+              <td colSpan={settings.aiWeight > 0 ? 5 : 4} className="py-1 text-muted-foreground">
+                {t("Inga verk klarar det här urvalet.")}
               </td>
             </tr>
           ) : null}
@@ -118,6 +143,20 @@ export function Shortlist({
                   {f(pk(p, settings.k) * 100)}%
                 </span>
               </td>
+              {settings.aiWeight > 0 ? (
+                <td
+                  className="border-b border-border px-0.5 py-1.5 align-middle text-xs font-semibold"
+                  title={t("Viktat prioriteringsbetyg, ej sannolikhet")}
+                >
+                  {ratingValues.get(p.id) != null ? (
+                    f(ratingValues.get(p.id) ?? 0, 1)
+                  ) : (
+                    <span className="text-[10px] font-normal text-muted-foreground">
+                      {t("Saknar AI")}
+                    </span>
+                  )}
+                </td>
+              ) : null}
               <td className="border-b border-border px-0.5 py-1.5 text-right align-middle">
                 {f(p.q50)}
               </td>
@@ -128,10 +167,16 @@ export function Shortlist({
       <div className="mt-3 flex flex-wrap gap-1.5">
         <button type="button" className={ACT_BUTTON} onClick={onAgent}>
           <AgentMark className="size-4" />
-          {hasSavedAnalysis ? "Öppna agentens analys av listan" : "Låt agenten analysera listan"}
+          {hasSavedAnalysis
+            ? t("Öppna agentens analys av listan")
+            : t("Låt agenten analysera listan")}
         </button>
-        <button type="button" className={ACT_BUTTON} onClick={() => downloadCsv(list, settings)}>
-          Ladda ner urval (CSV)
+        <button
+          type="button"
+          className={ACT_BUTTON}
+          onClick={() => downloadCsv(list, settings, ratingValues, modelValues)}
+        >
+          {t("Ladda ner urval (CSV)")}
         </button>
       </div>
     </div>
@@ -147,6 +192,7 @@ function Economics({
   settings: ViewSettings;
   meta: Meta;
 }) {
+  const { t, f } = useLanguage();
   const [cost, setCost] = useState(25000);
   const k = settings.k;
   const stats = useMemo(() => {
@@ -169,26 +215,38 @@ function Economics({
   const stability = meta.tool ? Object.entries(meta.tool.stability) : [];
   return (
     <details className={SEC}>
-      <summary className={SUMMARY}>Lönar sig listan?</summary>
+      <summary className={SUMMARY}>{t("Lönar sig listan?")}</summary>
       <div className="mt-2">
-        <Stat label="Slumpmässigt urval: träffandel" value={`${f(stats.rate * 100, 1)} %`} />
-        <Stat label="…undersökningskostnad per förväntad träff" value={`€${f(c / stats.rate)}`} />
+        <Stat label={t("Slumpmässigt urval: träffandel")} value={`${f(stats.rate * 100, 1)} %`} />
         <Stat
-          label="Naivt: de 20 största älvarna först"
+          label={t("…undersökningskostnad per förväntad träff")}
+          value={`€${f(c / stats.rate)}`}
+        />
+        <Stat
+          label={t("Naivt: de 20 största älvarna först")}
           value={`${f(stats.big * 100)} % · €${f(c / stats.big)}/träff`}
         />
         <Stat
-          label="Den här screeningen: topp 20"
+          label={t("Den här screeningen: topp 20")}
           value={`${f(stats.top * 100)} % · €${f(c / stats.top)}/träff`}
         />
-        <Stat label="Verk som utesluts utan undersökning" value={`${f(stats.excluded * 100)} %`} />
-        <SectionTitle className="mt-3 mb-1">Hur många platser? Beror på scenariot</SectionTitle>
+        <Stat
+          label={t("Verk som utesluts utan undersökning")}
+          value={`${f(stats.excluded * 100)} %`}
+        />
+        <SectionTitle className="mt-3 mb-1">
+          {t("Hur många platser? Beror på scenariot")}
+        </SectionTitle>
         <table className="w-full border-collapse text-[13px]">
           <thead>
             <tr className="text-left text-[11px] text-muted-foreground">
-              <th className="border-b border-border py-1 font-semibold">Koncentration</th>
-              <th className="border-b border-border py-1 font-semibold">Prioriterade kandidater</th>
-              <th className="border-b border-border py-1 font-semibold">Förväntat lämpliga*</th>
+              <th className="border-b border-border py-1 font-semibold">{t("Koncentration")}</th>
+              <th className="border-b border-border py-1 font-semibold">
+                {t("Prioriterade kandidater")}
+              </th>
+              <th className="border-b border-border py-1 font-semibold">
+                {t("Förväntat lämpliga*")}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -202,13 +260,13 @@ function Economics({
           </tbody>
         </table>
         <div className={cn(NOTE, "mt-1")}>
-          * Summan av modellerade sannolikheter att ett verk uppfyller kriterierna. Scenariot (hur
-          mycket fåran koncentrerar flödet) går inte att härleda ur öppna data, så vi visar spannet
-          i stället för ett enda tal. Inte kalibrerat mot verkliga platser.
+          {t(
+            "* Summan av modellerade sannolikheter att ett verk uppfyller kriterierna. Scenariot (hur mycket fåran koncentrerar flödet) går inte att härleda ur öppna data, så vi visar spannet i stället för ett enda tal. Inte kalibrerat mot verkliga platser.",
+          )}
         </div>
       </div>
       <label className={cn(NOTE, "mt-2 block")} htmlFor="cost">
-        Kostnad för en platsundersökning (antagande, €)
+        {t("Kostnad för en platsundersökning (antagande, €)")}
       </label>
       <input
         id="cost"
@@ -220,28 +278,30 @@ function Economics({
         className={FIELD}
       />
       <div className={cn(NOTE, "my-1.5")}>
-        Förväntade värden under modellens egna sannolikheter. Inte validerade mot verkliga platser.
+        {t(
+          "Förväntade värden under modellens egna sannolikheter. Inte validerade mot verkliga platser.",
+        )}
       </div>
       {meta.tool ? (
         <details>
           <summary className="cursor-pointer text-[12.5px] font-semibold text-primary">
-            Rangordningens robusthet
+            {t("Rangordningens robusthet")}
           </summary>
           {stability.map(([name, v]) => (
             <Stat
               key={name}
               label={name
-                .replace(" vs ", " mot ")
-                .replace("sigma_model", "modellfel σ")
-                .replace("sigma_c", "koncentrationsspridning σ")}
+                .replace(t(" vs "), t(" mot "))
+                .replace("sigma_model", t("modellfel σ"))
+                .replace("sigma_c", t("koncentrationsspridning σ"))}
               value={`ρ ${f(v.spearman, 2)} · topp-20-överlapp ${f(v.top20_overlap * 100)} %`}
             />
           ))}
           <p className={cn(NOTE, "mt-1")}>
-            ρ = Spearmans rangkorrelation mot huvudfallet (scenario ×2, modellfel 0,35,
-            koncentrationsspridning 0,30). Uteslutna verk: förväntat antal som ändå skulle klara
-            kriterierna ≈ {f(meta.tool.excluded.expected_passers_k5, 1)} (scenario ×5, modellens
-            syn).
+            {t(
+              "ρ = Spearmans rangkorrelation mot huvudfallet (scenario ×2, modellfel 0,35, koncentrationsspridning 0,30). Uteslutna verk: förväntat antal som ändå skulle klara kriterierna ≈ ",
+            )}
+            {f(meta.tool.excluded.expected_passers_k5, 1)} {t(" (scenario ×5, modellens syn).")}
           </p>
         </details>
       ) : null}
@@ -250,6 +310,7 @@ function Economics({
 }
 
 function KnownSites({ plants, settings }: { plants: Plant[]; settings: ViewSettings }) {
+  const { t, f } = useLanguage();
   const [text, setText] = useState("H326,H361,H385,H716");
   const ids = text.split(/[\s,;]+/).filter(Boolean);
   const rank = useMemo(
@@ -259,17 +320,18 @@ function KnownSites({ plants, settings }: { plants: Plant[]; settings: ViewSetti
   const found = (n: number) => ids.filter((id) => (rank.get(id) ?? Infinity) <= n).length;
   return (
     <details className={SEC}>
-      <summary className={SUMMARY}>Jämför med kända platser</summary>
+      <summary className={SUMMARY}>{t("Jämför med kända platser")}</summary>
       <div className={cn(NOTE, "mt-2")}>
-        Klistra in JRC-id:n (t.ex. H326). Om det är platser som SeaPattern har bekräftat som
-        lämpliga ger detta recall@k. De fyra förvalda är bara verken i SeaPatterns publika demo,{" "}
-        <b>inte</b> facit.
+        {t(
+          "Klistra in JRC-id:n (t.ex. H326). Om det är platser som SeaPattern har bekräftat som lämpliga ger detta recall@k. De fyra förvalda är bara verken i SeaPatterns publika demo,",
+        )}{" "}
+        <b>{t("inte")}</b> {t(" facit.")}
       </div>
       <textarea
         rows={2}
         value={text}
         onChange={(e) => setText(e.target.value)}
-        aria-label="Kända platser"
+        aria-label={t("Kända platser")}
         className={cn(FIELD, "mt-1")}
       />
       <div className="mt-1.5">
@@ -298,8 +360,9 @@ function KnownSites({ plants, settings }: { plants: Plant[]; settings: ViewSetti
         })}
         {ids.length ? (
           <div className={cn(NOTE, "mt-1")}>
-            I topp 20: {found(20)}/{ids.length} · topp 50: {found(50)}/{ids.length} · topp 100:{" "}
-            {found(100)}/{ids.length}
+            {t("I topp 20: ")}
+            {found(20)}/{ids.length} {t(" · topp 50: ")}
+            {found(50)}/{ids.length} {t(" · topp 100:")} {found(100)}/{ids.length}
           </div>
         ) : null}
       </div>
@@ -317,22 +380,25 @@ export function InfoSections({
   settings: ViewSettings;
   meta: Meta;
 }) {
+  const { t } = useLanguage();
   return (
     <>
       <div className={SEC}>
         <Box warn className="my-0">
-          <b>Inget verk kallas ”lämpligt”.</b> Djup och hastighet kräver fältmätning. Läs det
-          förväntade spannet, inte antalet.
+          <b>{t("Inget verk kallas ”lämpligt”.")}</b>{" "}
+          {t(" Djup och hastighet kräver fältmätning. Läs det förväntade spannet, inte antalet.")}
           <details>
             <summary className="cursor-pointer font-semibold text-primary">
-              Vad den här skärmen inte är
+              {t("Vad den här skärmen inte är")}
             </summary>
             <div className={cn(NOTE, "mt-1")}>
-              Djup, hastighetsfältet och zonen på 10 × 20 m går inte att härleda ur öppna data.
-              ”Prioriterad kandidat” betyder: i valt scenario ger modellen minst 50 % att siffrorna
-              passar kriterierna. <b>Antalet</b> prioriterade kandidater beror på antaganden som vi
-              inte kan kontrollera (0 till 90 över scenarierna), så läs det förväntade spannet, inte
-              antalet. ”Kandidat” betyder att screeningen inte kan utesluta verket.
+              {t(
+                "Djup, hastighetsfältet och zonen på 10 × 20 m går inte att härleda ur öppna data. ”Prioriterad kandidat” betyder: i valt scenario ger modellen minst 50 % att siffrorna passar kriterierna. ",
+              )}
+              <b>{t("Antalet")}</b>{" "}
+              {t(
+                " prioriterade kandidater beror på antaganden som vi inte kan kontrollera (0 till 90 över scenarierna), så läs det förväntade spannet, inte antalet. ”Kandidat” betyder att screeningen inte kan utesluta verket.",
+              )}
             </div>
           </details>
         </Box>
@@ -340,21 +406,23 @@ export function InfoSections({
       <Economics plants={plants} settings={settings} meta={meta} />
       <KnownSites plants={plants} settings={settings} />
       <details className={SEC}>
-        <summary className={SUMMARY}>Så fungerar screeningen</summary>
-        <p className={cn(NOTE, "mt-2")}>{meta.method}</p>
+        <summary className={SUMMARY}>{t("Så fungerar screeningen")}</summary>
+        <p className={cn(NOTE, "mt-2")}>{t(meta.method)}</p>
       </details>
       <details className={SEC}>
-        <summary className={SUMMARY}>Data och ärlighetsetiketter</summary>
+        <summary className={SUMMARY}>{t("Data och ärlighetsetiketter")}</summary>
         <p className="mt-2 text-[12.5px]">
-          <Chip kind="observation">observation</Chip> registrerat faktum (verkets läge, kapacitet) ·{" "}
-          <Chip kind="model">modell</Chip> modellerat flöde, satellitmätt flodbredd ·{" "}
-          <Chip kind="assumption">antagande</Chip> vårt scenario och våra parametrar ·{" "}
-          <Chip kind="unknown">okänt</Chip> kräver fältmätning.
+          <Chip kind="observation">{t("observation")}</Chip>{" "}
+          {t(" registrerat faktum (verkets läge, kapacitet) ·")}{" "}
+          <Chip kind="model">{t("modell")}</Chip> {t(" modellerat flöde, satellitmätt flodbredd ·")}{" "}
+          <Chip kind="assumption">{t("antagande")}</Chip>{" "}
+          {t(" vårt scenario och våra parametrar ·")} <Chip kind="unknown">{t("okänt")}</Chip>{" "}
+          {t(" kräver fältmätning.")}
         </p>
         <p className={cn(NOTE, "mt-2")}>
-          Källor: JRC Hydropower Database och GloHydroRes (verk, fallhöjd), HydroRIVERS (flöde),
-          SWORD v17c (bredd, lutning), GloFAS via Open-Meteo (kalibrering och korskontroll). Tyska
-          småverk: Marktstammdatenregister, © Bundesnetzagentur, DL-DE-BY-2.0.
+          {t(
+            "Källor: JRC Hydropower Database och GloHydroRes (verk, fallhöjd), HydroRIVERS (flöde), SWORD v17c (bredd, lutning), GloFAS via Open-Meteo (kalibrering och korskontroll). Tyska småverk: Marktstammdatenregister, © Bundesnetzagentur, DL-DE-BY-2.0.",
+          )}
         </p>
       </details>
     </>

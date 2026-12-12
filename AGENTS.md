@@ -58,3 +58,6 @@ Common findings:
 - The team's system prompt lives once, in `plantRules` in `agent-prompt.server.ts`, shared by the chat agent and the wider analysis. Why: the two must not drift apart.
 - CandidatePanel is the AI-first landing view and embeds AgentPanel using the same per-plant Chat instance; DetailPanel stays in a screening sheet. Why: follow-ups keep their context without duplicating model calls or screening logic.
 
+- Shared AI ratings use a versioned Cloud queue, three sequential items per batch, database leases and atomic completion/pause RPCs; `/api/ratings` verifies the team secret before importing privileged code. Why: avoid duplicate spending and unsafe public bulk runs.
+- `LanguageProvider` owns the URL language, static translations and number formatting; chat keys and analysis cache keys separate languages. Why: switching language must not reuse or silently translate a previous AI answer.
+- The first plant chat step exposes only required web search; wider analysis and rating calls also require search. Why: allowing the tool is not proof that research happened.

@@ -1,3 +1,4 @@
+import { useLanguage } from "./LanguageProvider";
 import { useChat, type Chat } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
 import { ArrowUp, Square, Trash2 } from "lucide-react";
@@ -32,7 +33,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { f, KLASS_LABEL } from "@/lib/hydro/format";
+import { KLASS_LABEL } from "@/lib/hydro/format";
 
 import { AgentMark, Box } from "./bits";
 import { saveChat } from "./chat-store";
@@ -70,13 +71,16 @@ const rowsSchema = z.object({
 
 /** Plant lists from the agent's lookups, as rows that jump to the plant on the map. */
 function PlantRows({ output, onSelect }: { output: unknown; onSelect: (id: string) => void }) {
+  const { t, f } = useLanguage();
   const parsed = rowsSchema.safeParse(output);
   if (!parsed.success) return <ToolOutput output={output} errorText={undefined} />;
   const { plants, note } = parsed.data;
   return (
     <div className="text-xs">
-      {note ? <p className="mb-1 text-muted-foreground">{note}</p> : null}
-      {plants.length === 0 ? <p className="text-muted-foreground">Inga verk hittades.</p> : null}
+      {note ? <p className="mb-1 text-muted-foreground">{t(note)}</p> : null}
+      {plants.length === 0 ? (
+        <p className="text-muted-foreground">{t("Inga verk hittades.")}</p>
+      ) : null}
       <ul className="divide-y divide-border">
         {plants.map((p) => (
           <li key={p.id}>
@@ -89,11 +93,12 @@ function PlantRows({ output, onSelect }: { output: unknown; onSelect: (id: strin
                 {p.name} <span className="text-muted-foreground">{p.country}</span>
               </span>
               <span className="text-muted-foreground">
-                {p.distance_km != null ? `${f(p.distance_km, 1)} km · ` : ""}
+                {p.distance_km != null ? t("{{0}} km · ", [f(p.distance_km, 1)]) : ""}
                 {p.verdict === "unsuitable"
                   ? KLASS_LABEL.unsuitable
-                  : `P ${f(p.probability_pct)} %`}{" "}
-                · Q50 {f(p.median_flow_m3s)}
+                  : t("P {{0}} %", [f(p.probability_pct)])}{" "}
+                {t("· Q50 ")}
+                {f(p.median_flow_m3s)}
               </span>
             </button>
           </li>
@@ -112,6 +117,7 @@ function AgentMessage({
   onSelect: (id: string) => void;
   compact?: boolean;
 }) {
+  const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   return (
     <Message from={message.role}>
@@ -132,7 +138,7 @@ function AgentMessage({
                     onClick={() => setExpanded((v) => !v)}
                     className="mt-1 cursor-pointer text-xs font-medium text-primary underline"
                   >
-                    {expanded ? "Visa kortfattat" : "Visa hela svaret och källor"}
+                    {expanded ? t("Visa kortfattat") : t("Visa hela svaret och källor")}
                   </button>
                 ) : null}
               </div>
@@ -145,7 +151,7 @@ function AgentMessage({
                   type="dynamic-tool"
                   state={part.state}
                   toolName={part.toolName}
-                  title={TOOL_TITLE[part.toolName] ?? part.toolName}
+                  title={t(TOOL_TITLE[part.toolName] ?? part.toolName)}
                 />
                 <ToolContent>
                   <ToolInput input={part.input} />
@@ -180,6 +186,7 @@ export function AgentPanel({
   onSaved: () => void;
   inline?: boolean;
 }) {
+  const { t } = useLanguage();
   const { messages, status, error, sendMessage, stop, setMessages, regenerate, clearError } =
     useChat({
       chat: session.chat,
@@ -189,6 +196,13 @@ export function AgentPanel({
   const last = messages.at(-1);
   const waiting =
     busy && (last?.role !== "assistant" || !last.parts.some((p) => p.type === "text" && p.text));
+  const lastAnswer = messages.findLast((m) => m.role === "assistant");
+  const noSearchAnswer = lastAnswer?.parts.some(
+    (p) =>
+      p.type === "text" &&
+      (p.text.includes("Ingen webbsökning utfördes") ||
+        p.text.includes("No web search was performed")),
+  );
 
   useEffect(() => {
     if (status !== "ready") return;
@@ -203,6 +217,26 @@ export function AgentPanel({
 
   const content = (
     <>
+      {inline && noSearchAnswer && !busy ? (
+        <div className="mt-3 rounded-lg bg-caution p-2 text-xs">
+          <p>
+            {t(
+              "Det sparade svaret saknar webbsökning. Uppdatera för en ny bedömning med källor (kostar AI-credits).",
+            )}
+          </p>
+          <button
+            type="button"
+            className="mt-1 cursor-pointer font-semibold text-primary underline"
+            onClick={() =>
+              sendMessage({
+                text: "Uppdatera platsens sammanfattning med webbsökning och hämtade källor. Högst 60 ord, viktigaste osäkerheten och nästa mätning. Märk slutsatser och länka källor.",
+              })
+            }
+          >
+            {t("Uppdatera med webbsökning")}
+          </button>
+        </div>
+      ) : null}
       {!inline ? (
         <SheetHeader className="border-b border-border px-4 py-3 text-left">
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 pr-8">
@@ -214,8 +248,8 @@ export function AgentPanel({
             {messages.length > 0 && !busy ? (
               <button
                 type="button"
-                title="Rensa analysen"
-                aria-label="Rensa analysen"
+                title={t("Rensa analysen")}
+                aria-label={t("Rensa analysen")}
                 onClick={() => {
                   clearError();
                   setMessages([]);
@@ -235,8 +269,9 @@ export function AgentPanel({
             <div className="flex flex-col items-center gap-3 py-8 text-center">
               <AgentMark className="size-14" />
               <p className="max-w-xs text-sm text-muted-foreground">
-                Agenten läser screeningens tal och söker på webben efter det som inte syns i datan,
-                med källor. Den verifierar inget i fält.
+                {t(
+                  "Agenten läser screeningens tal och söker på webben efter det som inte syns i datan, med källor. Den verifierar inget i fält.",
+                )}
               </p>
               <div className="flex flex-col gap-1.5">
                 {session.suggestions.map((s) => (
@@ -263,11 +298,11 @@ export function AgentPanel({
               />
             ))}
           {waiting ? (
-            <Shimmer className="text-sm">Agenten går igenom datan och söker källor…</Shimmer>
+            <Shimmer className="text-sm">{t("Agenten går igenom datan och söker källor…")}</Shimmer>
           ) : null}
           {error ? (
             <Box warn className="my-0 text-sm">
-              {error.message || "Agenten kunde inte svara just nu."}{" "}
+              {error.message || t("Agenten kunde inte svara just nu.")}{" "}
               <button
                 type="button"
                 className="cursor-pointer font-semibold text-primary underline"
@@ -276,7 +311,7 @@ export function AgentPanel({
                   void regenerate();
                 }}
               >
-                Försök igen
+                {t("Försök igen")}
               </button>
             </Box>
           ) : null}
@@ -296,15 +331,15 @@ export function AgentPanel({
             className="flex items-center gap-2 rounded-xl border border-input bg-background p-2 focus-within:ring-2 focus-within:ring-ring/40"
           >
             <input
-              aria-label="Fråga agenten om platsen"
-              placeholder="Fråga om platsen…"
+              aria-label={t("Fråga agenten om platsen")}
+              placeholder={t("Fråga om platsen…")}
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               className="min-w-0 flex-1 bg-transparent px-1 text-sm outline-hidden"
             />
             <button
               type={busy ? "button" : "submit"}
-              aria-label={busy ? "Stoppa" : "Skicka"}
+              aria-label={busy ? t("Stoppa") : t("Skicka")}
               disabled={!busy && !question.trim()}
               onClick={busy ? () => void stop() : undefined}
               className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:cursor-default disabled:opacity-40"
@@ -316,8 +351,8 @@ export function AgentPanel({
           <PromptInput onSubmit={submit}>
             <PromptInputTextarea
               autoFocus={!inline}
-              aria-label="Fråga agenten om platsen"
-              placeholder="Fråga agenten om platsen…"
+              aria-label={t("Fråga agenten om platsen")}
+              placeholder={t("Fråga agenten om platsen…")}
               className={inline ? "min-h-10 text-sm" : undefined}
             />
             <PromptInputFooter className="justify-end">
@@ -326,7 +361,7 @@ export function AgentPanel({
           </PromptInput>
         )}
         <p className="mt-1.5 text-[11px] text-muted-foreground">
-          AI-genererat · ej fältverifierat. Sparas i den här webbläsaren.
+          {t("AI-genererat · ej fältverifierat. Sparas i den här webbläsaren.")}
         </p>
       </div>
     </>
