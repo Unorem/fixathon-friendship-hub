@@ -43,6 +43,7 @@ import { usePlantAnalysis } from "./use-analysis";
 import { ReviewBatch } from "./ReviewBatch";
 import { SelectionCard } from "./SelectionCard";
 import { SurveyPlanner } from "./SurveyPlanner";
+import { FieldComparison } from "./FieldComparison";
 import { IntroGuide, useIntroGuide } from "./IntroGuide";
 import { INTRO_STEPS } from "@/lib/hydro/intro-guide";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -400,7 +401,7 @@ export function HydroApp() {
             )}
           </div>
           <div className="px-5"><ReviewBatch key={`${JSON.stringify(forAnalysis)}|${language}`} settings={forAnalysis} disabled={analysis.running || analysis.busyElsewhere !== null} /></div>
-          {data.data ? <SurveyPlanner list={top} /> : null}
+          {data.data ? <><SurveyPlanner list={top} /><FieldComparison list={top} plants={data.data.plants} /></> : null}
           <Shortlist
             list={top}
             settings={settings}

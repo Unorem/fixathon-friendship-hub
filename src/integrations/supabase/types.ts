@@ -14,6 +14,52 @@ export type Database = {
   }
   public: {
     Tables: {
+      hydro_field_measurements: {
+        Row: {
+          depth_m: number
+          duration_confirmed: boolean
+          low_water_confirmed: boolean
+          measured_on: string
+          plant_id: string
+          reference: string
+          updated_at: string
+          user_id: string
+          velocity_ms: number
+          velocity_share_pct: number
+          zone_length_m: number
+          zone_width_m: number
+        }
+        ComputedFields: never
+        Insert: {
+          depth_m: number
+          duration_confirmed: boolean
+          low_water_confirmed: boolean
+          measured_on: string
+          plant_id: string
+          reference: string
+          updated_at?: string
+          user_id: string
+          velocity_ms: number
+          velocity_share_pct: number
+          zone_length_m: number
+          zone_width_m: number
+        }
+        Update: {
+          depth_m?: number
+          duration_confirmed?: boolean
+          low_water_confirmed?: boolean
+          measured_on?: string
+          plant_id?: string
+          reference?: string
+          updated_at?: string
+          user_id?: string
+          velocity_ms?: number
+          velocity_share_pct?: number
+          zone_length_m?: number
+          zone_width_m?: number
+        }
+        Relationships: []
+      }
       hydro_rating_items: {
         Row: {
           ai_score: number | null

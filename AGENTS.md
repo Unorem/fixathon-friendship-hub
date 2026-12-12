@@ -79,3 +79,6 @@ Common findings:
 - `survey-planner.ts` compares cumulative p2 on the active model-ranked pool with flow-order and random baselines, at a fixed survey cost. Why: identical pools and explicit assumptions avoid misleading comparisons.
 - `survey-package.ts` consumes the active model order and shares its current-cache check with ReviewStatus; FieldPlanContent is reused verbatim in both print paths. Why: exports must not rerank, spend AI credits or change survey criteria.
 - IntroGuide is non-modal in the sidebar and stores only dismissal after hydration; target outlines never select plants. Why: keep the map usable without triggering AI.
+
+- Field comparison uses owner RLS, authenticated calls and confirmed evidence; never reranks. Why: separate observations from model.
+- FieldSessionProvider owns the auth listener; queries key by user and clear on sign-out. Why: private data.
