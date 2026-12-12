@@ -24,6 +24,7 @@ import {
 import { getScreening } from "@/lib/hydro/data.server";
 import { rankSettingsSchema } from "@/lib/hydro/types";
 import { responseLanguage } from "@/lib/hydro/i18n";
+import { AIRefusal, assertResponseAllowed } from "@/lib/hydro/ai-response";
 
 const bodySchema = z.object({
   language: z.enum(["sv", "en"]).default("sv"),
@@ -34,6 +35,7 @@ const bodySchema = z.object({
 });
 
 function errorText(error: unknown): string {
+  if (error instanceof AIRefusal) return error.message;
   if (error instanceof PaymentRequiredError) {
     return "AI-krediterna för arbetsytan är slut. Fyll på krediter och försök igen.";
   }
@@ -95,6 +97,7 @@ export const Route = createFileRoute("/api/analyze")({
               let inputTokens = 0;
               let outputTokens = 0;
               for await (const event of events) {
+                assertResponseAllowed(event);
                 if (event.type === "response.output_text.delta") {
                   text += event.delta;
                   if (!writing) {

@@ -15,7 +15,8 @@
 - [x] Kartlyft och varmare färger: varm palett, gatukarta-växel, markeringsring, skalstock
 
 - [x] Justerbar modell/AI-viktning: ruta, betyg, gemensam lagring och skyddad kö för alla kandidater
-- [ ] Aktivera och provköra hela AI-betygskön: väntar på startskydd; inget teamlösenord tillhandahölls
+- [x] Startskydd aktiverat; topp 25 körda av teamet (24 sparade, en blockerad av AI-tjänstens innehållsfilter)
+- [x] Rätta felklassning för blockerade AI-svar och visa den misslyckade kandidaten utan omkörning; 24 betyg bevarade
 
 - [x] Spara senaste kontrollerade appversionen för GitHub-synken (Anton)
 - [ ] Bekräfta GitHub-synk: användaren kontrollerar anslutningens status i Projektinställningar → Git

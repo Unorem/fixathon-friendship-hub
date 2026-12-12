@@ -1,6 +1,8 @@
 import { GatewayError, streamResponse } from "@lovable.dev/ai-gateway";
 import type { Plant } from "./types";
 import { RATING_SEARCHES, ratingResultSchema, verifiedRating } from "./rating";
+import { AIRefusal as RatingRefusal, assertResponseAllowed } from "./ai-response";
+export { AIRefusal as RatingRefusal } from "./ai-response";
 
 const SCHEMA = {
   type: "object",
@@ -26,10 +28,9 @@ const SCHEMA = {
   additionalProperties: false,
 };
 
-export class RatingRefusal extends Error {}
 export function ratingFailure(error: unknown): string {
   if (error instanceof RatingRefusal)
-    return "AI:n avböjde bedömningen. Körningen är stoppad; granska orsaken innan en ny körning.";
+    return `AI:n avböjde bedömningen. ${error.message} Körningen är stoppad; granska orsaken innan en ny körning.`;
   if (error instanceof GatewayError) {
     console.error("rating gateway", error.code, error.httpStatus, error.ids);
     if (error.httpStatus === 402) return "AI-krediterna är slut. Fyll på innan du fortsätter.";
@@ -71,11 +72,9 @@ reasoning: högst 100 ord, märk egna slutsatser och saknade uppgifter. Om inga 
   let outputTokens = 0;
   const urls = new Set<string>();
   for await (const event of stream) {
+    assertResponseAllowed(event);
     if (event.type === "response.output_text.delta") text += event.delta;
-    else if (event.type === "response.refusal.done" || event.type === "response.refusal.delta")
-      throw new RatingRefusal("AI:n avböjde.");
     // The SDK throws GatewayError for response.failed frames.
-    else if (event.type === "response.incomplete") throw new Error("Ofullständigt svar.");
     else if (event.type === "response.output_item.done" && event.item.type === "web_search_call") {
       const action = event.item.action;
       if (action?.type === "search") {

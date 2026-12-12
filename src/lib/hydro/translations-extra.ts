@@ -1,5 +1,9 @@
 /** Static dataset caveats and labels that are not literal JSX copy. */
 export const extraTranslations: Readonly<Record<string, string>> = {
+  "AI:n avböjde bedömningen. Körningen är stoppad; granska orsaken innan en ny körning.": "The AI declined the assessment. The run is stopped; review the reason before a new run.",
+  "AI:n avböjde bedömningen. AI-tjänstens innehållsfilter blockerade svaret. Körningen är stoppad; granska orsaken innan en ny körning.": "The AI declined the assessment. The AI service's content filter blocked the response. The run is stopped; review the reason before a new run.",
+  "AI:n avböjde bedömningen. AI-tjänsten avböjde svaret. Körningen är stoppad; granska orsaken innan en ny körning.": "The AI declined the assessment. The AI service refused the response. The run is stopped; review the reason before a new run.",
+  "AI-tjänstens innehållsfilter blockerade svaret. Inget AI-betyg sparades. Bedömningen körs inte om automatiskt.": "The AI service's content filter blocked the response. No AI score was saved. The assessment is not retried automatically.",
   "Gränser: Natural Earth": "Borders: Natural Earth",
   "Zooma in": "Zoom in",
   "Zooma ut": "Zoom out",

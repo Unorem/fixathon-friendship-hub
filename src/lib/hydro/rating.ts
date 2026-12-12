@@ -35,6 +35,7 @@ export const ratingSnapshotSchema = z.object({
   credits: z.number(),
   scores: z.record(z.string(), z.number().min(0).max(100)),
   configured: z.boolean(),
+  failures: z.array(z.object({ id: z.string(), name: z.string(), reason: z.string() })).default([]),
 });
 export type RatingSnapshot = z.infer<typeof ratingSnapshotSchema>;
 export const ratingEventSchema = z.union([

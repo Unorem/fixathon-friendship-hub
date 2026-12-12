@@ -14,6 +14,7 @@ import { AGENT_TOOLS, runTool } from "@/lib/hydro/agent-tools.server";
 import { agentToolPolicy } from "@/lib/hydro/agent-tool-policy";
 import { rankSettingsSchema } from "@/lib/hydro/types";
 import { responseLanguage } from "@/lib/hydro/i18n";
+import { AIRefusal, assertResponseAllowed } from "@/lib/hydro/ai-response";
 
 const MAX_STEPS = 6;
 /** Web searches allowed in one answer, to keep each analysis cheap. */
@@ -63,6 +64,7 @@ function parseArgs(json: string): unknown {
 }
 
 function userMessage(error: unknown): string {
+  if (error instanceof AIRefusal) return error.message;
   if (error instanceof PaymentRequiredError) {
     return "AI-krediterna för arbetsytan är slut. Fyll på krediter och försök igen.";
   }
@@ -124,6 +126,7 @@ export const Route = createFileRoute("/api/agent")({
               const openText = new Set<string>();
               const calls: { call_id: string; name: string; arguments: string }[] = [];
               for await (const event of events) {
+                assertResponseAllowed(event);
                 if (event.type === "response.output_text.delta") {
                   if (!openText.has(event.item_id)) {
                     openText.add(event.item_id);

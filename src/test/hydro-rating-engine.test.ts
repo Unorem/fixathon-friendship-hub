@@ -4,7 +4,7 @@ vi.mock("@lovable.dev/ai-gateway", () => ({
   streamResponse: gateway.stream,
   GatewayError: class extends Error {},
 }));
-import { researchRating, RatingRefusal } from "@/lib/hydro/rating-engine.server";
+import { researchRating, RatingRefusal, ratingFailure } from "@/lib/hydro/rating-engine.server";
 
 const plant = { id: "A", n: "Testplats", c: "SE", lat: 60, lon: 15, t: "HROR" };
 async function* complete() {
@@ -27,6 +27,10 @@ async function* refusal() {
 }
 async function* incomplete() {
   yield { type: "response.incomplete" };
+}
+async function* filtered() {
+  yield { type: "response.output_text.delta", delta: "I'm sorry, but I cannot assist with that request." };
+  yield { type: "response.incomplete", response: { incomplete_details: { reason: "content_filter" } } };
 }
 describe("independent rating calls", () => {
   it("sends identification only and drains the complete stream", async () => {
@@ -52,5 +56,15 @@ describe("independent rating calls", () => {
   it("rejects an incomplete generation rather than saving its score", async () => {
     gateway.stream.mockResolvedValueOnce(incomplete());
     await expect(researchRating(plant, vi.fn())).rejects.toThrow("Ofullständigt svar");
+  });
+  it("treats a content-filtered incomplete response as a terminal refusal without retry", async () => {
+    const count = gateway.stream.mock.calls.length;
+    gateway.stream.mockResolvedValueOnce(filtered());
+    await expect(researchRating(plant, vi.fn())).rejects.toBeInstanceOf(RatingRefusal);
+    expect(gateway.stream.mock.calls.length).toBe(count + 1);
+  });
+  it("preserves the refusal reason and the queue's stop prefix", () => {
+    expect(ratingFailure(new RatingRefusal("AI-tjänstens innehållsfilter blockerade svaret.")))
+      .toBe("AI:n avböjde bedömningen. AI-tjänstens innehållsfilter blockerade svaret. Körningen är stoppad; granska orsaken innan en ny körning.");
   });
 });

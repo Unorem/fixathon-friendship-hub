@@ -59,6 +59,7 @@ Common findings:
 - CandidatePanel is the AI-first landing view and embeds AgentPanel using the same per-plant Chat instance; DetailPanel stays in a screening sheet. Why: follow-ups keep their context without duplicating model calls or screening logic.
 
 - Shared AI ratings use a versioned Cloud queue, three sequential items per batch, database leases and atomic completion/pause RPCs; `/api/ratings` verifies the team secret before importing privileged code. Why: avoid duplicate spending and unsafe public bulk runs.
+- AI streams share `assertResponseAllowed`; an incomplete response with `content_filter` is a terminal refusal, not a retryable unknown failure. Why: blocked outputs must never become scores or trigger automatic retries.
 - Rating job progress is private by default (`is_public = false`); only the password-verified start handler explicitly publishes new shared jobs. Why: public status must not expose unrelated or future private jobs.
 - `LanguageProvider` owns the URL language, static translations and number formatting; chat keys and analysis cache keys separate languages. Why: switching language must not reuse or silently translate a previous AI answer.
 - The first plant chat step exposes only required web search; wider analysis and rating calls also require search. Why: allowing the tool is not proof that research happened.

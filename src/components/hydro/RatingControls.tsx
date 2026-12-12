@@ -59,6 +59,11 @@ export function RatingControls({
             {s.failed} {t(" bedömningar misslyckades. Körs inte om automatiskt.")}
           </p>
         ) : null}
+        {mode === "assessment" ? s?.failures.map((failure) => (
+          <p key={failure.id} role="alert" className="mt-2 text-destructive">
+            <strong>{failure.name} ({failure.id}): </strong>{t(failure.reason)}
+          </p>
+        )) : null}
       </div>
       {mode === "assessment" ? <details open className="mt-2">
         <summary className="cursor-pointer text-xs font-semibold text-primary">
@@ -185,7 +190,7 @@ export function RatingControls({
               {s.reason}
             </p>
           ) : null}
-          {ratings.error ? (
+          {ratings.error && ratings.error !== s?.reason ? (
             <p role="alert" className="text-destructive">
               {ratings.error}
             </p>
