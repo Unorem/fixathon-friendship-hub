@@ -1,6 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
+import { useLanguage } from "@/components/hydro/LanguageProvider";
 import {
   Collapsible,
   CollapsibleContent,
@@ -62,10 +63,10 @@ const statusIcons: Record<ToolPart["state"], ReactNode> = {
   "output-error": <XCircleIcon className="size-4 text-red-600" />,
 };
 
-export const getStatusBadge = (status: ToolPart["state"]) => (
+export const getStatusBadge = (status: ToolPart["state"], translate: (text: string) => string) => (
   <Badge className="gap-1.5 rounded-full text-xs" variant="secondary">
     {statusIcons[status]}
-    {statusLabels[status]}
+    {translate(statusLabels[status])}
   </Badge>
 );
 
@@ -77,6 +78,7 @@ export const ToolHeader = ({
   toolName,
   ...props
 }: ToolHeaderProps) => {
+  const { t } = useLanguage();
   const derivedName =
     type === "dynamic-tool" ? toolName : type.split("-").slice(1).join("-");
 
@@ -91,7 +93,7 @@ export const ToolHeader = ({
       <div className="flex items-center gap-2">
         <WrenchIcon className="size-4 text-muted-foreground" />
         <span className="font-medium text-sm">{title ?? derivedName}</span>
-        {getStatusBadge(state)}
+        {getStatusBadge(state, t)}
       </div>
       <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
     </CollapsibleTrigger>
@@ -114,14 +116,17 @@ export type ToolInputProps = ComponentProps<"div"> & {
   input: ToolPart["input"];
 };
 
-export const ToolInput = ({ className, input, ...props }: ToolInputProps) => (
+export const ToolInput = ({ className, input, ...props }: ToolInputProps) => {
+  const { t } = useLanguage();
+  return (
   <div className={cn("space-y-2 overflow-hidden", className)} {...props}>
     <h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-      Frågade efter
+      {t("Frågade efter")}
     </h4>
     <pre className="overflow-x-auto rounded-md bg-muted/50 p-2 text-xs">{JSON.stringify(input, null, 2)}</pre>
   </div>
-);
+  );
+};
 
 export type ToolOutputProps = ComponentProps<"div"> & {
   output: ToolPart["output"];
@@ -134,17 +139,18 @@ export const ToolOutput = ({
   errorText,
   ...props
 }: ToolOutputProps) => {
+  const { t } = useLanguage();
   if (!(output || errorText)) {
     return null;
   }
 
   // Tool results are plain data here: show text as it is and anything else as JSON.
-  const text = typeof output === "string" ? output : JSON.stringify(output, null, 2);
+  const text = typeof output === "string" ? t(output) : JSON.stringify(output, null, 2);
 
   return (
     <div className={cn("space-y-2", className)} {...props}>
       <h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-        {errorText ? "Fel" : "Resultat"}
+        {t(errorText ? "Fel" : "Resultat")}
       </h4>
       <div
         className={cn(
@@ -154,7 +160,7 @@ export const ToolOutput = ({
             : "bg-muted/50 text-foreground"
         )}
       >
-        {errorText && <div>{errorText}</div>}
+        {errorText && <div>{t(errorText)}</div>}
         {output ? <pre className="p-2">{text}</pre> : null}
       </div>
     </div>

@@ -61,6 +61,7 @@ Common findings:
 
 - AI streams share `assertResponseAllowed`; an incomplete response with `content_filter` is a terminal refusal, not a retryable unknown failure. Why: blocked outputs must never become analysis results or trigger automatic retries.
 - `LanguageProvider` owns the URL language, static translations and number formatting; chat keys and analysis cache keys separate languages. Why: switching language must not reuse or silently translate a previous AI answer.
+- Render analysis progress and shared tool labels through `LanguageProvider`; translate only progress prefixes, not queries or URLs. Why: streamed UI labels must follow the selected language without modifying research data.
 - Render dataset plant labels through the shared translator in every UI and CSV path, preserving proper names and source data. Why: descriptive labels must follow the chosen language without changing plant identity or ranking.
 - Side-panel input normalization lives in `side-panel-inputs.ts`. Why: cost estimates respect the input minimum and repeated known-site IDs never inflate comparisons.
 - The first plant chat step exposes only required web search; wider analysis also requires search. Why: allowing the tool is not proof that research happened.

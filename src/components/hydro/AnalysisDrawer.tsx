@@ -83,11 +83,11 @@ export function AnalysisDrawer({
               <ul className="space-y-0.5 text-muted-foreground">
                 {a.progress.slice(0, -1).map((line, i) => (
                   <li key={`${i}-${line}`} className="truncate">
-                    {line}
+                    {t(line)}
                   </li>
                 ))}
               </ul>
-              <Shimmer className="text-sm">{a.progress.at(-1) ?? t("Startar analysen…")}</Shimmer>
+              <Shimmer className="text-sm">{t(a.progress.at(-1) ?? "Startar analysen…")}</Shimmer>
               <button type="button" className={`${ACT_BUTTON} mt-2`} onClick={a.stop}>
                 {t("Avbryt")}
               </button>

@@ -3,6 +3,16 @@ import { extraTranslations, translateDatasetText } from "./translations-extra";
 export type Language = "sv" | "en";
 const english: Readonly<Record<string, string>> = { ...translations, ...extraTranslations };
 
+/** Translate progress labels without altering search queries or retrieved URLs. */
+function translateProgressText(text: string): string | undefined {
+  if (text.startsWith("Söker: ")) {
+    const query = text.slice("Söker: ".length);
+    return `Searching: ${query === "webben" ? "the web" : query}`;
+  }
+  if (text.startsWith("Läser: ")) return `Reading: ${text.slice("Läser: ".length)}`;
+  return undefined;
+}
+
 export function translate(
   text: string | undefined,
   language: Language,
@@ -10,7 +20,9 @@ export function translate(
 ): string {
   const source = text ?? "";
   const template =
-    language === "en" ? (english[source] ?? translateDatasetText(source) ?? source) : source;
+    language === "en"
+      ? (english[source] ?? translateProgressText(source) ?? translateDatasetText(source) ?? source)
+      : source;
   return template.replace(/\{\{(\d+)\}\}/g, (_, n: string) => String(values[Number(n)] ?? ""));
 }
 export function languageOf(value: unknown): Language {
