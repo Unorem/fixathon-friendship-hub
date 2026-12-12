@@ -72,6 +72,6 @@ Common findings:
 - Analysis runs carry `ANALYSIS_VERSION` and use a versioned browser cache; legacy data stays untouched and is disclosed as hidden. Why: old decision-schema results cannot be reused as current reviews.
 - Wider analysis accepts source URLs only when returned or opened by web search in that same completed response. Why: a plausible URL alone is not evidence of retrieval.
 
-- `review.ts` owns reuse and three-wide batches; `ReviewStatus` uses `computeStatus`. Why: reviews never rank.
+- `review.ts` owns reuse/batches; status uses `computeStatus`. Why: no AI ranking.
 - Batch Cloud operations use unique dossier/model/language keys, atomic three-slot claims and persisted pauses. Why: prevent duplicate spending and unknown-outcome replay.
-- UI settings enforce ×2; model sensitivity stays. Why: not a choice.
+- UI enforces ×2; chart uses `neededFlow(p,1)/p.q50` and source whiskers. Why: display only.

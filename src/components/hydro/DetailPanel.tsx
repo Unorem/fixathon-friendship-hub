@@ -16,6 +16,7 @@ import {
   SectionTitle,
   type LightColor,
 } from "./bits";
+import { ConcentrationChart } from "./ConcentrationChart";
 import { FdcChart, fdcShare } from "./FdcChart";
 import type { ViewSettings } from "./settings";
 
@@ -141,11 +142,7 @@ export function DetailPanel({
         ) : (
           <Chip kind="assumption">{t("modellskattad (extrapolerad)")}</Chip>
         )}{" "}
-        {t("· kräver ")}
-        {f(p.cr10, 1)}–{f(p.cr90, 1)}
-        {t("× flodmedlets specifika flöde (scenario ×")}
-        {k}) <Chip kind="assumption">{t("antagande")}</Chip>
-        <br />
+        <ConcentrationChart plant={p} />
         {t("Kriterierna kan bara uppfyllas om flödet är samlat i en fåra som är ≲")}{" "}
         <b>
           {f(Math.max(p.wmax, 0))} {t(" m")}

@@ -33,4 +33,4 @@
 - [x] Stage 3: list/candidate status badges with reasons/sources; confirmed standard top-25 review, dossier-matched browser/Cloud reuse, three-slot durable queue, failure/credit pause and graceful Stop. Swedish/English browser checks and 51 tests pass; paid AI and Safari remain untested.
 
 - [x] Concentration Step 1: selector removed; fixed ×2 UI settings and assumption/KPI tooltips. 53 tests, lint/typecheck and Swedish/English browser checks pass; URL/storage ×5 ignored, ordering/range/sensitivity preserved, mobile checked without paid AI.
-- [ ] Concentration Step 2: neutral per-plant needed-concentration mini chart; waits on review of Step 1 as requested.
+- [x] Concentration Step 2: neutral 40px ×1–×6 chart in screening details; model-derived median, source cr10/cr90 whiskers, ×1–×5 assumption band, real-width text and >×5 notice. 57 tests, lint/typecheck and Swedish/English desktop/mobile browser fixtures pass. Model, dataset, field plan and AI unchanged.
