@@ -22,13 +22,11 @@ function csvCell(v: string): string {
 
 function downloadCsv(
   list: Plant[],
-  s: ViewSettings & { aiScores?: Readonly<Record<string, number>> },
-  ratingValues: ReadonlyMap<string, number | null>,
-  modelValues: ReadonlyMap<string, number>,
+  s: ViewSettings,
   t: (text: string | undefined) => string,
 ) {
   const head =
-    "rang,id,namn,land,typ,MW,scenario,P,klass,Q50_m3s,Q95_m3s,bredd_m,breddkalla,kravd_flodesfaktor,forv_GWh_per_100m2,isfaktor,isklass_kalla,nasta_matning,ai_andel_pct,modellbetyg_0_100,ai_betyg_0_100,viktat_betyg_0_100";
+    "rang,id,namn,land,typ,MW,scenario,P,klass,Q50_m3s,Q95_m3s,bredd_m,breddkalla,kravd_flodesfaktor,forv_GWh_per_100m2,isfaktor,isklass_kalla,nasta_matning";
   const rows = list
     .slice(0, 50)
     .map((p, i) =>
@@ -51,10 +49,6 @@ function downloadCsv(
         iceFactor(p, s).toFixed(2),
         p.isrc === "s" ? "SWORD" : t("modell"),
         csvCell(t(p.nm)),
-        s.aiWeight,
-        modelValues.get(p.id) ?? "",
-        s.aiScores?.[p.id] ?? "",
-        ratingValues.get(p.id) ?? "",
       ].join(","),
     );
   const url = URL.createObjectURL(new Blob([[head, ...rows].join("\n")], { type: "text/csv;charset=utf-8" }));
@@ -75,38 +69,24 @@ export function Shortlist({
   onSelect,
   onAgent,
   hasSavedAnalysis,
-  ratingValues,
-  modelValues,
 }: {
   list: Plant[];
-  settings: ViewSettings & { aiScores?: Readonly<Record<string, number>> };
+  settings: ViewSettings;
   selectedId: string | null;
   onSelect: (id: string) => void;
   onAgent: () => void;
   hasSavedAnalysis: boolean;
-  ratingValues: ReadonlyMap<string, number | null>;
-  modelValues: ReadonlyMap<string, number>;
 }) {
   const { t, f } = useLanguage();
   return (
     <div className={SEC}>
       <SectionTitle>{t("Undersökningslista (topp 15)")}</SectionTitle>
-      {settings.aiWeight > 0 ? (
-        <p className="mb-2 text-xs text-muted-foreground">
-          {100 - settings.aiWeight} {t(" % modell · ")}
-          {settings.aiWeight}{" "}
-          {t(" % AI. Saknade AI-betyg visas sist. P är fortfarande modellens sannolikhet.")}
-        </p>
-      ) : null}
       <table className="tabular w-full border-collapse text-[13px]">
         <thead>
           <tr className="text-left text-[11px] text-muted-foreground">
             <th className="border-b border-border px-0.5 py-1 font-semibold">#</th>
             <th className="border-b border-border px-0.5 py-1 font-semibold">{t("Verk")}</th>
             <th className="border-b border-border px-0.5 py-1 font-semibold">{t("P")}</th>
-            {settings.aiWeight > 0 ? (
-              <th className="border-b border-border px-0.5 py-1 font-semibold">{t("Betyg")}</th>
-            ) : null}
             <th className="border-b border-border px-0.5 py-1 text-right font-semibold">
               {t("Q50 m³/s")}
             </th>
@@ -115,7 +95,7 @@ export function Shortlist({
         <tbody>
           {list.length === 0 ? (
             <tr>
-              <td colSpan={settings.aiWeight > 0 ? 5 : 4} className="py-1 text-muted-foreground">
+              <td colSpan={4} className="py-1 text-muted-foreground">
                 {t("Inga verk klarar det här urvalet.")}
               </td>
             </tr>
@@ -147,20 +127,6 @@ export function Shortlist({
                   {f(pk(p, settings.k) * 100)}%
                 </span>
               </td>
-              {settings.aiWeight > 0 ? (
-                <td
-                  className="border-b border-border px-0.5 py-1.5 align-middle text-xs font-semibold"
-                  title={t("Viktat prioriteringsbetyg, ej sannolikhet")}
-                >
-                  {ratingValues.get(p.id) != null ? (
-                    f(ratingValues.get(p.id) ?? 0, 1)
-                  ) : (
-                    <span className="text-[10px] font-normal text-muted-foreground">
-                      {t("Saknar AI")}
-                    </span>
-                  )}
-                </td>
-              ) : null}
               <td className="border-b border-border px-0.5 py-1.5 text-right align-middle">
                 {f(p.q50)}
               </td>
@@ -178,7 +144,7 @@ export function Shortlist({
         <button
           type="button"
           className={ACT_BUTTON}
-          onClick={() => downloadCsv(list, settings, ratingValues, modelValues, t)}
+          onClick={() => downloadCsv(list, settings, t)}
         >
           {t("Ladda ner urval (CSV)")}
         </button>

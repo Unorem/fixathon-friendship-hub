@@ -16,9 +16,6 @@
 - [x] Kandidatvy: kort AI-sammanfattning först, frågerad, screening bakom knapp och tydlig fältplan
 - [x] Kartlyft och varmare färger: varm palett, gatukarta-växel, markeringsring, skalstock
 
-- [x] Justerbar modell/AI-viktning: ruta, betyg, gemensam lagring och skyddad kö för alla kandidater
-- [x] Startskydd aktiverat; topp 25 körda av teamet (24 sparade, en blockerad av AI-tjänstens innehållsfilter)
-- [x] Rätta felklassning för blockerade AI-svar och visa den misslyckade kandidaten utan omkörning; 24 betyg bevarade
 
 - [x] Spara senaste kontrollerade appversionen för GitHub-synken (Anton)
 - [ ] Bekräfta GitHub-synk: Antons bild visar 202a5bc, inte 82a688d; väntar på Git-sidans anslutningsstatus eller rätt repos commitlista
@@ -30,3 +27,7 @@
 - [x] Språkval svenska/engelska för appen och AI-svaren (Uno)
 
 - [x] UI-only cleanup: three KPI chips, clear map, compact selection card; desktop and narrow layouts verified
+
+- [x] Stage 1: remove numeric AI scoring, blending, old queue UI/API and score-only tests; verify model-only ranking, chat and wider analysis.
+- [ ] Stage 2: source-backed flag severity, deterministic survey status and versioned analysis cache; held for the requested stage boundary.
+- [ ] Stage 3: status badges/reasons and confirmed standard top-25 review; held for the requested stage boundary.

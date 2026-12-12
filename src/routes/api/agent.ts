@@ -86,11 +86,7 @@ export const Route = createFileRoute("/api/agent")({
         const parsed = bodySchema.safeParse(await request.json().catch(() => null));
         if (!parsed.success) return new Response("Invalid request", { status: 400 });
         const { scope, messages } = parsed.data;
-        const { ratingSnapshot } = await import("@/lib/hydro/rating-public.server");
-        const settings = {
-          ...parsed.data.settings,
-          aiScores: (parsed.data.settings.aiWeight ?? 0) > 0 ? (await ratingSnapshot()).scores : {},
-        };
+        const settings = parsed.data.settings;
         const baseInstructions = buildInstructions(scope, settings);
         if (!baseInstructions) return new Response("Unknown plant", { status: 404 });
         const instructions = `${baseInstructions}\n\n${responseLanguage(parsed.data.language)}`;

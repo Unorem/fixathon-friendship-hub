@@ -98,10 +98,6 @@ export const rankSettingsSchema = z.object({
   iceFreePct: z.number(),
   mastr: z.boolean(),
   country: z.string().max(4),
-  aiWeight: z.number().min(0).max(100).optional(),
 });
 
-// Scores are loaded by the server, never accepted in the request schema.
-export type RankSettings = z.infer<typeof rankSettingsSchema> & {
-  aiScores?: Readonly<Record<string, number>>;
-};
+export type RankSettings = z.infer<typeof rankSettingsSchema>;

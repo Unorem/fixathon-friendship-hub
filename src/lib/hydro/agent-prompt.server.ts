@@ -88,7 +88,6 @@ export function buildInstructions(scope: AgentScope, s: RankSettings): string | 
   const context = [
     settingsText(s),
     `Så fungerar screeningen: ${payload.meta.method}`,
-    `Listan viktas ${100 - (s.aiWeight ?? 0)} % modell och ${s.aiWeight ?? 0} % separat AI-betyg. priority_rating är ett relativt prioriteringsbetyg 0–100, aldrig en sannolikhet. probability_pct är fortfarande modellens oförändrade sannolikhet. Saknade AI-betyg är okända, inte noll; sådana kandidater visas sist när AI-andelen är över noll. AI-betyg är ej verifierade slutsatser. Alla placeringar är provisoriska tills alla kandidater har bedömts.`,
   ];
   if (scope.type === "plant") {
     const p = byId.get(scope.id);

@@ -93,6 +93,21 @@ describe("screening rules", () => {
     expect(ranked(list, { ...base, country: "SE" }).map((p) => p.id)).toEqual(["B", "A"]);
   });
 
+  it("keeps model order and exclusion unchanged when plants carry AI analyses", () => {
+    const plants = [
+      plant({ id: "A", ep: 0.1 }),
+      plant({ id: "B", ep: 0.9 }),
+      plant({ id: "X", p5: 0.01, ep: 100 }),
+    ];
+    const reviewed = plants.map((p) => ({
+      ...p,
+      analysis: { röda_flaggor: p.id === "B" ? [{ text: "Hinder" }] : [] },
+    }));
+    expect(ranked(plants, base).map((p) => p.id)).toEqual(["B", "A"]);
+    expect(ranked(reviewed, base).map((p) => p.id)).toEqual(["B", "A"]);
+    expect(reviewed.map((p) => p.id)).toEqual(["A", "B", "X"]);
+  });
+
   it("needs less river flow the more the channel concentrates it", () => {
     expect(neededFlow(plant({}), 1)).toBe(300);
     expect(neededFlow(plant({}), 5)).toBe(60);

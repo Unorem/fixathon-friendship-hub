@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiAgentRouteImport } from './routes/api/agent'
 import { Route as ApiAnalyzeRouteImport } from './routes/api/analyze'
-import { Route as ApiRatingsRouteImport } from './routes/api/ratings'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,44 +28,35 @@ const ApiAnalyzeRoute = ApiAnalyzeRouteImport.update({
   path: '/api/analyze',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiRatingsRoute = ApiRatingsRouteImport.update({
-  id: '/api/ratings',
-  path: '/api/ratings',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/agent': typeof ApiAgentRoute
   '/api/analyze': typeof ApiAnalyzeRoute
-  '/api/ratings': typeof ApiRatingsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/agent': typeof ApiAgentRoute
   '/api/analyze': typeof ApiAnalyzeRoute
-  '/api/ratings': typeof ApiRatingsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/agent': typeof ApiAgentRoute
   '/api/analyze': typeof ApiAnalyzeRoute
-  '/api/ratings': typeof ApiRatingsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/agent' | '/api/analyze' | '/api/ratings'
+  fullPaths: '/' | '/api/agent' | '/api/analyze'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/agent' | '/api/analyze' | '/api/ratings'
-  id: '__root__' | '/' | '/api/agent' | '/api/analyze' | '/api/ratings'
+  to: '/' | '/api/agent' | '/api/analyze'
+  id: '__root__' | '/' | '/api/agent' | '/api/analyze'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiAgentRoute: typeof ApiAgentRoute
   ApiAnalyzeRoute: typeof ApiAnalyzeRoute
-  ApiRatingsRoute: typeof ApiRatingsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -92,13 +82,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAnalyzeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/ratings': {
-      id: '/api/ratings'
-      path: '/api/ratings'
-      fullPath: '/api/ratings'
-      preLoaderRoute: typeof ApiRatingsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -106,7 +89,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiAgentRoute: ApiAgentRoute,
   ApiAnalyzeRoute: ApiAnalyzeRoute,
-  ApiRatingsRoute: ApiRatingsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

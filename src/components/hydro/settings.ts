@@ -11,7 +11,6 @@ export type ViewSettings = {
   ice: boolean;
   iceFreePct: number;
   tiles: boolean;
-  aiWeight: number;
 };
 
 export const DEFAULT_SETTINGS: ViewSettings = {
@@ -24,7 +23,6 @@ export const DEFAULT_SETTINGS: ViewSettings = {
   ice: true,
   iceFreePct: 60,
   tiles: true,
-  aiWeight: 0,
 };
 
 export function rankSettings(s: ViewSettings): RankSettings {
@@ -34,6 +32,5 @@ export function rankSettings(s: ViewSettings): RankSettings {
     iceFreePct: s.iceFreePct,
     mastr: s.mastr,
     country: s.country,
-    aiWeight: s.aiWeight,
   };
 }

@@ -12,11 +12,9 @@ import dataUrl from "@/data/plants.json?url";
 import { chatKey } from "@/lib/hydro/i18n";
 import {
   activePlants,
-  candidateRatings,
   expectedSites,
   isExcluded,
   klass,
-  modelRatings,
   pk,
   ranked,
 } from "@/lib/hydro/model";
@@ -44,7 +42,6 @@ import { InfoSections, Shortlist } from "./SidePanels";
 import { usePlantAnalysis } from "./use-analysis";
 import { SelectionCard } from "./SelectionCard";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { useRatings } from "./use-ratings";
 import { LanguageSelector } from "./LanguageProvider";
 
 function isFeatureCollection(v: unknown): v is FeatureCollection {
@@ -144,18 +141,7 @@ export function HydroApp() {
     () => plants.find((p) => p.id === selectedId) ?? null,
     [plants, selectedId],
   );
-  const candidateCount = all?.filter((p) => !isExcluded(p)).length ?? 0;
-  const ratings = useRatings(candidateCount);
-  const weightedSettings = useMemo(
-    () => ({ ...settings, aiScores: ratings.snapshot?.scores ?? {} }),
-    [settings, ratings.snapshot],
-  );
-  const top = useMemo(() => ranked(plants, weightedSettings), [plants, weightedSettings]);
-  const modelValues = useMemo(() => modelRatings(plants, settings), [plants, settings]);
-  const ratingValues = useMemo(
-    () => candidateRatings(plants, weightedSettings),
-    [plants, weightedSettings],
-  );
+  const top = useMemo(() => ranked(plants, settings), [plants, settings]);
   const forAnalysis = useMemo(() => rankSettings(settings), [settings]);
   const analysis = usePlantAnalysis(selected, forAnalysis, language);
   const openAnalysis = () => {
@@ -386,7 +372,7 @@ export function HydroApp() {
         </div>
 
         <aside className="flex flex-col border-l border-border bg-card shadow-[-8px_0_24px_-16px_var(--deep)] min-[900px]:overflow-auto">
-          <SelectionCard settings={settings} countries={countries} onChange={change} candidates={candidateCount} ratings={ratings} />
+          <SelectionCard settings={settings} countries={countries} onChange={change} />
           <div className="border-b border-border px-5 py-4">
             {selected && meta ? (
               <CandidatePanel
@@ -397,10 +383,6 @@ export function HydroApp() {
                 onAnalysis={openAnalysis}
                 onSelectPlant={focusPlant}
                 onSaved={refreshSaved}
-                rating={ratingValues.get(selected.id) ?? null}
-                modelRating={modelValues.get(selected.id) ?? 0}
-                aiRating={ratings.snapshot?.scores[selected.id]}
-                aiWeight={settings.aiWeight}
               />
             ) : (
               <div className="flex items-start gap-3 rounded-xl border border-dashed border-border bg-muted px-3.5 py-3 text-[13px] text-muted-foreground">
@@ -411,9 +393,7 @@ export function HydroApp() {
           </div>
           <Shortlist
             list={top}
-            settings={weightedSettings}
-            ratingValues={ratingValues}
-            modelValues={modelValues}
+            settings={settings}
             selectedId={selectedId}
             onSelect={focusPlant}
             onAgent={() => void openAgent({ type: "shortlist" })}

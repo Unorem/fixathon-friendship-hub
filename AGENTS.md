@@ -59,12 +59,11 @@ Common findings:
 - CandidatePanel is the AI-first landing view and embeds AgentPanel using the same per-plant Chat instance; DetailPanel stays in a screening sheet. Why: follow-ups keep their context without duplicating model calls or screening logic.
 - Inline AgentPanel gives Conversation a definite viewport height and scrolls ConversationContent; sheet headers and composers do not shrink. Why: long follow-ups must remain scrollable with a reachable question input.
 
-- Shared AI ratings use a versioned Cloud queue, three sequential items per batch, database leases and atomic completion/pause RPCs; `/api/ratings` verifies the team secret before importing privileged code. Why: avoid duplicate spending and unsafe public bulk runs.
-- AI streams share `assertResponseAllowed`; an incomplete response with `content_filter` is a terminal refusal, not a retryable unknown failure. Why: blocked outputs must never become scores or trigger automatic retries.
-- Rating job progress is private by default (`is_public = false`); only the password-verified start handler explicitly publishes new shared jobs. Why: public status must not expose unrelated or future private jobs.
+- AI streams share `assertResponseAllowed`; an incomplete response with `content_filter` is a terminal refusal, not a retryable unknown failure. Why: blocked outputs must never become analysis results or trigger automatic retries.
 - `LanguageProvider` owns the URL language, static translations and number formatting; chat keys and analysis cache keys separate languages. Why: switching language must not reuse or silently translate a previous AI answer.
 - Render dataset plant labels through the shared translator in every UI and CSV path, preserving proper names and source data. Why: descriptive labels must follow the chosen language without changing plant identity or ranking.
 - Side-panel input normalization lives in `side-panel-inputs.ts`. Why: cost estimates respect the input minimum and repeated known-site IDs never inflate comparisons.
-- The first plant chat step exposes only required web search; wider analysis and rating calls also require search. Why: allowing the tool is not proof that research happened.
-- Starting the rating queue with a limit makes it exactly the model's top X (`ratingPool` in `model.ts`): unstarted items beyond it are deleted, finished ones kept, and a completed job reopens. Why: the team caps AI spending by choosing X.
-- SelectionCard composes the existing scenario/filter and rating controls; only its collapse preference uses sessionStorage. Why: map cleanup must not change ranking or AI-start safeguards.
+- The first plant chat step exposes only required web search; wider analysis also requires search. Why: allowing the tool is not proof that research happened.
+- SelectionCard composes scenario, filter and ice controls; only its collapse preference uses sessionStorage. Why: selection preferences must not introduce AI ranking.
+
+- Only the screening model determines list order; AI reviews never contribute numeric scores, weights or sorting branches. Why: research context must not override model ranking.

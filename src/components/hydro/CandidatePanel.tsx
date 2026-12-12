@@ -6,7 +6,6 @@ import type { Plant } from "@/lib/hydro/types";
 
 import { AgentPanel, type AgentSession } from "./AgentPanel";
 import { ACT_BUTTON, AgentMark } from "./bits";
-import { CandidateRating } from "./CandidateRating";
 
 /** The concise AI-first landing view; screening remains a separate, unchanged view. */
 export function CandidatePanel({
@@ -17,10 +16,6 @@ export function CandidatePanel({
   onAnalysis,
   onSelectPlant,
   onSaved,
-  rating,
-  modelRating,
-  aiRating,
-  aiWeight,
 }: {
   plant: Plant;
   session: AgentSession | null;
@@ -29,10 +24,6 @@ export function CandidatePanel({
   onAnalysis: () => void;
   onSelectPlant: (id: string) => void;
   onSaved: () => void;
-  rating: number | null;
-  modelRating: number;
-  aiRating: number | undefined;
-  aiWeight: number;
 }) {
   const { t } = useLanguage();
   return (
@@ -44,13 +35,6 @@ export function CandidatePanel({
       <p className="mt-1 text-xs text-muted-foreground">
         {plant.id} · {plant.c} {t(" · scenario i screeninginställningarna")}
       </p>
-      <CandidateRating
-        plantId={plant.id}
-        rating={rating}
-        modelRating={modelRating}
-        aiRating={aiRating}
-        weight={aiWeight}
-      />
       {session ? (
         <AgentPanel
           key={session.key}
