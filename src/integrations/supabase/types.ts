@@ -65,6 +65,7 @@ export type Database = {
       hydro_rating_jobs: {
         Row: {
           created_at: string
+          is_public: boolean
           lease_token: string | null
           lease_until: string | null
           pause_reason: string | null
@@ -74,6 +75,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          is_public?: boolean
           lease_token?: string | null
           lease_until?: string | null
           pause_reason?: string | null
@@ -82,6 +84,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          is_public?: boolean
           lease_token?: string | null
           lease_until?: string | null
           pause_reason?: string | null

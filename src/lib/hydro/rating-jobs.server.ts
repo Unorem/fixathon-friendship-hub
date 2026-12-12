@@ -13,7 +13,7 @@ export async function processRatingBatch(
   if (action === "start") {
     const job = await db
       .from("hydro_rating_jobs")
-      .upsert({ version: RATING_VERSION }, { onConflict: "version", ignoreDuplicates: true });
+      .upsert({ version: RATING_VERSION, is_public: true }, { onConflict: "version", ignoreDuplicates: true });
     if (job.error) throw new Error("Kön kunde inte skapas.");
     const pool = getScreening()
       .payload.plants.filter((p) => !isExcluded(p))

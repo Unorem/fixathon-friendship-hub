@@ -15,6 +15,13 @@
       "when": 1797082230294,
       "tag": "0001_protect_hydro_rating_lease",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797083133379,
+      "tag": "0002_scope_public_rating_progress",
+      "breakpoints": true
     }
   ]
 }
