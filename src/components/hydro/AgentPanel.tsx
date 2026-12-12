@@ -50,6 +50,7 @@ const TOOL_TITLE: Record<string, string> = {
   search_plants: "Söker bland verken",
   nearby_plants: "Hämtar närliggande verk",
   top_candidates: "Hämtar undersökningslistan",
+  web_search: "Söker på webben",
 };
 
 const rowsSchema = z.object({
@@ -214,8 +215,8 @@ export function AgentPanel({
               <div className="flex flex-col items-center gap-3 py-8 text-center">
                 <AgentMark className="size-14" />
                 <p className="max-w-xs text-sm text-muted-foreground">
-                  Agenten läser screeningens tal, jämför med andra verk och säger vad som bör mätas
-                  först. Den verifierar inget i fält.
+                  Agenten läser screeningens tal och söker på webben efter det som inte syns i datan,
+                  med källor. Den verifierar inget i fält.
                 </p>
                 <div className="flex flex-col gap-1.5">
                   {session.suggestions.map((s) => (
@@ -235,7 +236,7 @@ export function AgentPanel({
               <AgentMessage key={m.id} message={m} onSelect={onSelectPlant} />
             ))}
             {waiting ? (
-              <Shimmer className="text-sm">Agenten går igenom screeningdatan…</Shimmer>
+              <Shimmer className="text-sm">Agenten går igenom datan och söker källor…</Shimmer>
             ) : null}
             {error ? (
               <Box warn className="my-0 text-sm">

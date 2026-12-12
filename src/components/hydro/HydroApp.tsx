@@ -195,7 +195,7 @@ export function HydroApp() {
         ? `${plant.id} · ${plant.c} · scenario ×${settings.k}`
         : `${settings.country || "Hela Europa"} · scenario ×${settings.k}`,
       suggestions: plant
-        ? [first, "Vad är den största osäkerheten här?", "Hur ser grannverken ut?"]
+        ? [first, "Vem äger verket och vilka tillstånd gäller?", "Hur ser grannverken ut?"]
         : [first, "Vilka tre verk bör mätas först?"],
     });
     if (chat.messages.length === 0) void chat.sendMessage({ text: first });

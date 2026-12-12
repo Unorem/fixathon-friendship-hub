@@ -14,6 +14,8 @@ import { AGENT_TOOLS, runTool } from "@/lib/hydro/agent-tools.server";
 import { rankSettingsSchema } from "@/lib/hydro/types";
 
 const MAX_STEPS = 6;
+/** Web searches allowed in one answer, to keep each analysis cheap. */
+const MAX_SEARCHES = 8;
 
 const bodySchema = z.object({
   scope: z.union([
@@ -88,6 +90,7 @@ export const Route = createFileRoute("/api/agent")({
           onError: userMessage,
           execute: async ({ writer }) => {
             writer.write({ type: "start" });
+            let searches = 0;
             for (let step = 0; step < MAX_STEPS; step++) {
               writer.write({ type: "start-step" });
               const events = await streamResponse(
@@ -95,7 +98,12 @@ export const Route = createFileRoute("/api/agent")({
                   model: "openai/gpt-6-astra",
                   instructions,
                   input,
-                  tools: AGENT_TOOLS,
+                  // Only the plant analysis looks beyond the screening data.
+                  tools:
+                    scope.type === "plant" && searches < MAX_SEARCHES
+                      ? [...AGENT_TOOLS, { type: "web_search" as const }]
+                      : AGENT_TOOLS,
+                  max_tool_calls: MAX_SEARCHES,
                   // The last round must answer instead of asking for more data.
                   tool_choice: step === MAX_STEPS - 1 ? "none" : "auto",
                   reasoning: { effort: "low" },
@@ -117,6 +125,27 @@ export const Route = createFileRoute("/api/agent")({
                       call_id: event.item.call_id,
                       name: event.item.name,
                       arguments: event.item.arguments,
+                    });
+                  } else if (event.item.type === "web_search_call") {
+                    searches += 1;
+                    const action = event.item.action;
+                    writer.write({
+                      type: "tool-input-available",
+                      toolCallId: event.item.id,
+                      toolName: "web_search",
+                      input:
+                        action?.type === "search"
+                          ? { sökning: action.query }
+                          : action?.type === "open_page"
+                            ? { sida: action.url }
+                            : {},
+                      dynamic: true,
+                    });
+                    writer.write({
+                      type: "tool-output-available",
+                      toolCallId: event.item.id,
+                      output: event.item.status === "completed" ? "Klar" : "Sökningen gav inget svar",
+                      dynamic: true,
                     });
                   }
                 }
