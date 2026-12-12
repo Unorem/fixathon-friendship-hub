@@ -8,10 +8,11 @@ import { cn } from "@/lib/utils";
 import { ACT_BUTTON, AgentMark, Box, Chip, SectionTitle, Stat } from "./bits";
 import type { ViewSettings } from "./settings";
 
-const SUMMARY = "cursor-pointer text-xs font-semibold tracking-wider text-muted-foreground uppercase";
+const SUMMARY =
+  "cursor-pointer font-display text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase hover:text-foreground";
 const NOTE = "text-[12.5px] text-muted-foreground";
 const FIELD = "w-full rounded-md border border-border bg-card px-1.5 py-1 text-[12.5px]";
-const SEC = "border-b border-border px-4 py-3";
+const SEC = "border-b border-border px-5 py-4";
 
 function csvCell(v: string): string {
   return `"${v.replaceAll('"', '""')}"`;
@@ -20,28 +21,30 @@ function csvCell(v: string): string {
 function downloadCsv(list: Plant[], s: ViewSettings) {
   const head =
     "rang,id,namn,land,typ,MW,scenario,P,klass,Q50_m3s,Q95_m3s,bredd_m,breddkalla,kravd_flodesfaktor,forv_GWh_per_100m2,isfaktor,isklass_kalla,nasta_matning";
-  const rows = list.slice(0, 50).map((p, i) =>
-    [
-      i + 1,
-      p.id,
-      csvCell(p.n),
-      p.c,
-      p.t,
-      p.mw ?? "",
-      `x${s.k}`,
-      pk(p, s.k),
-      KLASS_LABEL[klass(p, s.k)],
-      p.q50,
-      p.q95,
-      p.w,
-      p.ws === "sword" ? "satellit" : "modell",
-      p.cr,
-      p.e,
-      iceFactor(p, s).toFixed(2),
-      p.isrc === "s" ? "SWORD" : "modell",
-      csvCell(p.nm),
-    ].join(","),
-  );
+  const rows = list
+    .slice(0, 50)
+    .map((p, i) =>
+      [
+        i + 1,
+        p.id,
+        csvCell(p.n),
+        p.c,
+        p.t,
+        p.mw ?? "",
+        `x${s.k}`,
+        pk(p, s.k),
+        KLASS_LABEL[klass(p, s.k)],
+        p.q50,
+        p.q95,
+        p.w,
+        p.ws === "sword" ? "satellit" : "modell",
+        p.cr,
+        p.e,
+        iceFactor(p, s).toFixed(2),
+        p.isrc === "s" ? "SWORD" : "modell",
+        csvCell(p.nm),
+      ].join(","),
+    );
   const url = URL.createObjectURL(new Blob([[head, ...rows].join("\n")], { type: "text/csv" }));
   const a = document.createElement("a");
   a.href = url;
@@ -69,13 +72,15 @@ export function Shortlist({
   return (
     <div className={SEC}>
       <SectionTitle>Undersökningslista (topp 15)</SectionTitle>
-      <table className="w-full border-collapse text-[13px]">
+      <table className="tabular w-full border-collapse text-[13px]">
         <thead>
           <tr className="text-left text-[11px] text-muted-foreground">
             <th className="border-b border-border px-0.5 py-1 font-semibold">#</th>
             <th className="border-b border-border px-0.5 py-1 font-semibold">Verk</th>
             <th className="border-b border-border px-0.5 py-1 font-semibold">P</th>
-            <th className="border-b border-border px-0.5 py-1 font-semibold">Q50 m³/s</th>
+            <th className="border-b border-border px-0.5 py-1 text-right font-semibold">
+              Q50 m³/s
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -90,30 +95,37 @@ export function Shortlist({
             <tr
               key={p.id}
               onClick={() => onSelect(p.id)}
-              className={cn("cursor-pointer hover:bg-secondary", selectedId === p.id && "bg-accent")}
+              className={cn(
+                "cursor-pointer transition-colors hover:bg-secondary",
+                selectedId === p.id && "bg-accent",
+              )}
             >
-              <td className="border-b border-border px-0.5 py-1 align-top">{i + 1}</td>
-              <td className="border-b border-border px-0.5 py-1 align-top">
-                <button type="button" className="cursor-pointer text-left">
-                  {p.n} <span className="text-muted-foreground">{p.c}</span>
+              <td className="border-b border-border px-0.5 py-1.5 align-middle text-muted-foreground">
+                {i + 1}
+              </td>
+              <td className="border-b border-border px-0.5 py-1.5 align-middle">
+                <button type="button" className="cursor-pointer text-left font-medium">
+                  {p.n} <span className="font-normal text-muted-foreground">{p.c}</span>
                 </button>
               </td>
-              <td className="border-b border-border px-0.5 py-1 align-top">
+              <td className="border-b border-border px-0.5 py-1.5 align-middle">
                 <span
                   className={cn(
-                    "inline-block rounded-[10px] px-2 py-px text-[11.5px] font-semibold text-white",
+                    "inline-block min-w-11 rounded-full px-2 py-px text-center text-[11.5px] font-semibold text-on-status",
                     pk(p, settings.k) >= 0.5 ? "bg-success" : "bg-warning",
                   )}
                 >
                   {f(pk(p, settings.k) * 100)}%
                 </span>
               </td>
-              <td className="border-b border-border px-0.5 py-1 align-top">{f(p.q50)}</td>
+              <td className="border-b border-border px-0.5 py-1.5 text-right align-middle">
+                {f(p.q50)}
+              </td>
             </tr>
           ))}
         </tbody>
       </table>
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-3 flex flex-wrap gap-1.5">
         <button type="button" className={ACT_BUTTON} onClick={onAgent}>
           <AgentMark className="size-4" />
           {hasSavedAnalysis ? "Öppna agentens analys av listan" : "Låt agenten analysera listan"}
@@ -126,12 +138,21 @@ export function Shortlist({
   );
 }
 
-function Economics({ plants, settings, meta }: { plants: Plant[]; settings: ViewSettings; meta: Meta }) {
+function Economics({
+  plants,
+  settings,
+  meta,
+}: {
+  plants: Plant[];
+  settings: ViewSettings;
+  meta: Meta;
+}) {
   const [cost, setCost] = useState(25000);
   const k = settings.k;
   const stats = useMemo(() => {
     const pool = plants.filter((p) => p.t !== "HPHS");
-    const mean = (list: Plant[]) => list.reduce((a, p) => a + pk(p, k), 0) / Math.max(list.length, 1);
+    const mean = (list: Plant[]) =>
+      list.reduce((a, p) => a + pk(p, k), 0) / Math.max(list.length, 1);
     return {
       rate: mean(pool),
       top: mean(pool.toSorted((a, b) => score(b, settings) - score(a, settings)).slice(0, 20)),
@@ -152,8 +173,14 @@ function Economics({ plants, settings, meta }: { plants: Plant[]; settings: View
       <div className="mt-2">
         <Stat label="Slumpmässigt urval: träffandel" value={`${f(stats.rate * 100, 1)} %`} />
         <Stat label="…undersökningskostnad per förväntad träff" value={`€${f(c / stats.rate)}`} />
-        <Stat label="Naivt: de 20 största älvarna först" value={`${f(stats.big * 100)} % · €${f(c / stats.big)}/träff`} />
-        <Stat label="Den här screeningen: topp 20" value={`${f(stats.top * 100)} % · €${f(c / stats.top)}/träff`} />
+        <Stat
+          label="Naivt: de 20 största älvarna först"
+          value={`${f(stats.big * 100)} % · €${f(c / stats.big)}/träff`}
+        />
+        <Stat
+          label="Den här screeningen: topp 20"
+          value={`${f(stats.top * 100)} % · €${f(c / stats.top)}/träff`}
+        />
         <Stat label="Verk som utesluts utan undersökning" value={`${f(stats.excluded * 100)} %`} />
         <SectionTitle className="mt-3 mb-1">Hur många platser? Beror på scenariot</SectionTitle>
         <table className="w-full border-collapse text-[13px]">
@@ -175,9 +202,9 @@ function Economics({ plants, settings, meta }: { plants: Plant[]; settings: View
           </tbody>
         </table>
         <div className={cn(NOTE, "mt-1")}>
-          * Summan av modellerade sannolikheter att ett verk uppfyller kriterierna. Scenariot (hur mycket fåran
-          koncentrerar flödet) går inte att härleda ur öppna data, så vi visar spannet i stället för ett enda tal.
-          Inte kalibrerat mot verkliga platser.
+          * Summan av modellerade sannolikheter att ett verk uppfyller kriterierna. Scenariot (hur
+          mycket fåran koncentrerar flödet) går inte att härleda ur öppna data, så vi visar spannet
+          i stället för ett enda tal. Inte kalibrerat mot verkliga platser.
         </div>
       </div>
       <label className={cn(NOTE, "mt-2 block")} htmlFor="cost">
@@ -197,7 +224,9 @@ function Economics({ plants, settings, meta }: { plants: Plant[]; settings: View
       </div>
       {meta.tool ? (
         <details>
-          <summary className="cursor-pointer text-[12.5px] font-semibold text-primary">Rangordningens robusthet</summary>
+          <summary className="cursor-pointer text-[12.5px] font-semibold text-primary">
+            Rangordningens robusthet
+          </summary>
           {stability.map(([name, v]) => (
             <Stat
               key={name}
@@ -209,9 +238,10 @@ function Economics({ plants, settings, meta }: { plants: Plant[]; settings: View
             />
           ))}
           <p className={cn(NOTE, "mt-1")}>
-            ρ = Spearmans rangkorrelation mot huvudfallet (scenario ×2, modellfel 0,35, koncentrationsspridning 0,30).
-            Uteslutna verk: förväntat antal som ändå skulle klara kriterierna ≈{" "}
-            {f(meta.tool.excluded.expected_passers_k5, 1)} (scenario ×5, modellens syn).
+            ρ = Spearmans rangkorrelation mot huvudfallet (scenario ×2, modellfel 0,35,
+            koncentrationsspridning 0,30). Uteslutna verk: förväntat antal som ändå skulle klara
+            kriterierna ≈ {f(meta.tool.excluded.expected_passers_k5, 1)} (scenario ×5, modellens
+            syn).
           </p>
         </details>
       ) : null}
@@ -231,8 +261,9 @@ function KnownSites({ plants, settings }: { plants: Plant[]; settings: ViewSetti
     <details className={SEC}>
       <summary className={SUMMARY}>Jämför med kända platser</summary>
       <div className={cn(NOTE, "mt-2")}>
-        Klistra in JRC-id:n (t.ex. H326). Om det är platser som SeaPattern har bekräftat som lämpliga ger detta
-        recall@k. De fyra förvalda är bara verken i SeaPatterns publika demo, <b>inte</b> facit.
+        Klistra in JRC-id:n (t.ex. H326). Om det är platser som SeaPattern har bekräftat som
+        lämpliga ger detta recall@k. De fyra förvalda är bara verken i SeaPatterns publika demo,{" "}
+        <b>inte</b> facit.
       </div>
       <textarea
         rows={2}
@@ -257,7 +288,9 @@ function KnownSites({ plants, settings }: { plants: Plant[]; settings: ViewSetti
                     KLASS_LABEL[klass(p, settings.k)]
                   )
                 ) : (
-                  <span className="font-normal text-muted-foreground">inte i screeningen (dubblett/ej placerad)</span>
+                  <span className="font-normal text-muted-foreground">
+                    inte i screeningen (dubblett/ej placerad)
+                  </span>
                 )
               }
             />
@@ -265,8 +298,8 @@ function KnownSites({ plants, settings }: { plants: Plant[]; settings: ViewSetti
         })}
         {ids.length ? (
           <div className={cn(NOTE, "mt-1")}>
-            I topp 20: {found(20)}/{ids.length} · topp 50: {found(50)}/{ids.length} · topp 100: {found(100)}/
-            {ids.length}
+            I topp 20: {found(20)}/{ids.length} · topp 50: {found(50)}/{ids.length} · topp 100:{" "}
+            {found(100)}/{ids.length}
           </div>
         ) : null}
       </div>
@@ -275,20 +308,31 @@ function KnownSites({ plants, settings }: { plants: Plant[]; settings: ViewSetti
 }
 
 /** Everything under the shortlist: caveats, economics, known sites, method, sources. */
-export function InfoSections({ plants, settings, meta }: { plants: Plant[]; settings: ViewSettings; meta: Meta }) {
+export function InfoSections({
+  plants,
+  settings,
+  meta,
+}: {
+  plants: Plant[];
+  settings: ViewSettings;
+  meta: Meta;
+}) {
   return (
     <>
       <div className={SEC}>
         <Box warn className="my-0">
-          <b>Inget verk kallas ”lämpligt”.</b> Djup och hastighet kräver fältmätning. Läs det förväntade spannet, inte
-          antalet.
+          <b>Inget verk kallas ”lämpligt”.</b> Djup och hastighet kräver fältmätning. Läs det
+          förväntade spannet, inte antalet.
           <details>
-            <summary className="cursor-pointer font-semibold text-primary">Vad den här skärmen inte är</summary>
+            <summary className="cursor-pointer font-semibold text-primary">
+              Vad den här skärmen inte är
+            </summary>
             <div className={cn(NOTE, "mt-1")}>
-              Djup, hastighetsfältet och zonen på 10 × 20 m går inte att härleda ur öppna data. ”Prioriterad kandidat”
-              betyder: i valt scenario ger modellen minst 50 % att siffrorna passar kriterierna. <b>Antalet</b>{" "}
-              prioriterade kandidater beror på antaganden som vi inte kan kontrollera (0 till 90 över scenarierna), så
-              läs det förväntade spannet, inte antalet. ”Kandidat” betyder att screeningen inte kan utesluta verket.
+              Djup, hastighetsfältet och zonen på 10 × 20 m går inte att härleda ur öppna data.
+              ”Prioriterad kandidat” betyder: i valt scenario ger modellen minst 50 % att siffrorna
+              passar kriterierna. <b>Antalet</b> prioriterade kandidater beror på antaganden som vi
+              inte kan kontrollera (0 till 90 över scenarierna), så läs det förväntade spannet, inte
+              antalet. ”Kandidat” betyder att screeningen inte kan utesluta verket.
             </div>
           </details>
         </Box>
@@ -304,13 +348,13 @@ export function InfoSections({ plants, settings, meta }: { plants: Plant[]; sett
         <p className="mt-2 text-[12.5px]">
           <Chip kind="observation">observation</Chip> registrerat faktum (verkets läge, kapacitet) ·{" "}
           <Chip kind="model">modell</Chip> modellerat flöde, satellitmätt flodbredd ·{" "}
-          <Chip kind="assumption">antagande</Chip> vårt scenario och våra parametrar · <Chip kind="unknown">okänt</Chip>{" "}
-          kräver fältmätning.
+          <Chip kind="assumption">antagande</Chip> vårt scenario och våra parametrar ·{" "}
+          <Chip kind="unknown">okänt</Chip> kräver fältmätning.
         </p>
         <p className={cn(NOTE, "mt-2")}>
-          Källor: JRC Hydropower Database och GloHydroRes (verk, fallhöjd), HydroRIVERS (flöde), SWORD v17c (bredd,
-          lutning), GloFAS via Open-Meteo (kalibrering och korskontroll). Tyska småverk: Marktstammdatenregister, ©
-          Bundesnetzagentur, DL-DE-BY-2.0.
+          Källor: JRC Hydropower Database och GloHydroRes (verk, fallhöjd), HydroRIVERS (flöde),
+          SWORD v17c (bredd, lutning), GloFAS via Open-Meteo (kalibrering och korskontroll). Tyska
+          småverk: Marktstammdatenregister, © Bundesnetzagentur, DL-DE-BY-2.0.
         </p>
       </details>
     </>

@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils";
 import type { ViewSettings } from "./settings";
 
 const LABEL = "mt-1.5 mb-0.5 block text-[12.5px] text-muted-foreground";
-const NUMBER = "ml-1 w-16 rounded-md border border-border bg-card px-1.5 py-0.5 text-[12.5px] text-foreground";
+const NUMBER =
+  "ml-1 w-16 rounded-md border border-border bg-card px-1.5 py-0.5 text-[12.5px] text-foreground";
 
 /** Scenario switch and filters, floating over the map. */
 export function Controls({
@@ -18,11 +19,11 @@ export function Controls({
   onChange: (patch: Partial<ViewSettings>) => void;
 }) {
   return (
-    <div className="absolute top-2.5 left-2.5 z-10 max-h-[calc(100%-130px)] w-[300px] max-w-[calc(100%-20px)] overflow-auto rounded-[10px] bg-card/95 px-3 py-2.5 shadow-md">
-      <h3 className="mb-1.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+    <div className="panel-float absolute top-3 left-3 z-10 max-h-[calc(100%-140px)] w-[308px] max-w-[calc(100%-24px)] overflow-auto px-3.5 py-3">
+      <h3 className="mb-2 font-display text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
         Hur mycket kan fåran koncentrera flödet?
       </h3>
-      <div className="mb-1 flex overflow-hidden rounded-lg border border-border">
+      <div className="mb-1.5 flex gap-0.5 rounded-lg bg-muted p-0.5">
         {SCENARIOS.map((k) => (
           <button
             key={k}
@@ -30,8 +31,10 @@ export function Controls({
             aria-pressed={settings.k === k}
             onClick={() => onChange({ k })}
             className={cn(
-              "flex-1 cursor-pointer border-l border-border px-1 py-1.5 text-[12.5px] first:border-l-0",
-              settings.k === k ? "bg-primary text-primary-foreground" : "bg-card text-foreground",
+              "flex-1 cursor-pointer rounded-md px-1 py-1.5 text-[12px] font-medium transition-colors",
+              settings.k === k
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-card hover:text-foreground",
             )}
           >
             {SCENARIO_LABEL[k]}
@@ -61,7 +64,7 @@ export function Controls({
         id="cty"
         value={settings.country}
         onChange={(e) => onChange({ country: e.target.value })}
-        className="w-full rounded-md border border-border bg-card px-1.5 py-1 text-[13px]"
+        className="w-full rounded-lg border border-border bg-card px-2 py-1.5 text-[13px]"
       >
         <option value="">Hela Europa</option>
         {countries.map((c) => (
@@ -72,7 +75,9 @@ export function Controls({
       </select>
 
       <details className="mt-1.5">
-        <summary className="cursor-pointer text-[12.5px] font-semibold text-primary">Fler val</summary>
+        <summary className="cursor-pointer text-[12.5px] font-semibold text-primary">
+          Fler val
+        </summary>
         <label className={LABEL}>
           <input
             type="checkbox"
@@ -82,16 +87,28 @@ export function Controls({
           visa uteslutna verk (grå)
         </label>
         <label className={LABEL}>
-          <input type="checkbox" checked={settings.hphs} onChange={(e) => onChange({ hphs: e.target.checked })} />{" "}
+          <input
+            type="checkbox"
+            checked={settings.hphs}
+            onChange={(e) => onChange({ hphs: e.target.checked })}
+          />{" "}
           inkludera pumpkraftverk
         </label>
         <label className={LABEL}>
-          <input type="checkbox" checked={settings.mastr} onChange={(e) => onChange({ mastr: e.target.checked })} />{" "}
+          <input
+            type="checkbox"
+            checked={settings.mastr}
+            onChange={(e) => onChange({ mastr: e.target.checked })}
+          />{" "}
           inkludera små tyska verk (MaStR; osäker position, saknar fallhöjd)
         </label>
         <label className={LABEL}>
-          <input type="checkbox" checked={settings.ice} onChange={(e) => onChange({ ice: e.target.checked })} /> räkna
-          med isrisk i rangordningen (modell + antagande)
+          <input
+            type="checkbox"
+            checked={settings.ice}
+            onChange={(e) => onChange({ ice: e.target.checked })}
+          />{" "}
+          räkna med isrisk i rangordningen (modell + antagande)
         </label>
         <label className={LABEL}>
           Isfri andel vid kraftig is (antagande, %)
@@ -106,7 +123,11 @@ export function Controls({
           />
         </label>
         <label className={LABEL}>
-          <input type="checkbox" checked={settings.tiles} onChange={(e) => onChange({ tiles: e.target.checked })} />{" "}
+          <input
+            type="checkbox"
+            checked={settings.tiles}
+            onChange={(e) => onChange({ tiles: e.target.checked })}
+          />{" "}
           gatukarta som bakgrund (kräver internet)
         </label>
       </details>
@@ -115,17 +136,26 @@ export function Controls({
 }
 
 const LEGEND = [
-  { color: "bg-[#1f9d62]", label: "Prioriterad kandidat", title: "P ≥ 50 % i valt scenario" },
-  { color: "bg-[#e6b422]", label: "Kandidat", title: "Ej utesluten, lägre P" },
-  { color: "bg-[#c6d0d2]", label: "Utesluten", title: "Klarar inte kriterierna ens om flödet pressas ihop ×5" },
+  { color: "bg-map-promising", label: "Prioriterad kandidat", title: "P ≥ 50 % i valt scenario" },
+  { color: "bg-map-uncertain", label: "Kandidat", title: "Ej utesluten, lägre P" },
+  {
+    color: "bg-map-excluded",
+    label: "Utesluten",
+    title: "Klarar inte kriterierna ens om flödet pressas ihop ×5",
+  },
 ];
 
 export function Legend() {
   return (
-    <div className="absolute bottom-5 left-2.5 z-10 rounded-[10px] bg-card/95 px-2.5 py-1.5 text-xs shadow-md">
+    <div className="panel-float absolute bottom-6 left-3 z-10 px-3 py-2 text-xs">
       {LEGEND.map((l) => (
         <div key={l.label} title={l.title} className="my-0.5 flex items-center gap-1.5">
-          <span className={cn("inline-block size-3 rounded-full border border-card ring-1 ring-black/15", l.color)} />
+          <span
+            className={cn(
+              "inline-block size-3 rounded-full border border-card ring-1 ring-foreground/15",
+              l.color,
+            )}
+          />
           {l.label}
         </div>
       ))}

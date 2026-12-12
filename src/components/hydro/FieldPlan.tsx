@@ -33,52 +33,63 @@ export function FieldPlan({
             Skriv ut / spara som PDF
           </button>
         </div>
-        <DialogTitle className="text-xl">
+        <DialogTitle className="font-display text-xl">
           Fältplan: {p.n} ({p.c})
         </DialogTitle>
         <DialogDescription>
-          {p.id} · {p.t} · {f(p.mw)} MW · genererad ur modelltal med en fast mall, ska granskas av en hydrograf
+          {p.id} · {p.t} · {f(p.mw)} MW · genererad ur modelltal med en fast mall, ska granskas av
+          en hydrograf
         </DialogDescription>
 
         <div>
           <h3 className={H3}>Varför det här verket</h3>
           <p>
-            Screeningens bedömning: <b>{KLASS_LABEL[klass(p, k)]}</b>, {f(pk(p, k) * 100)} % modellerad chans att
-            flödes- och geometrikriterierna kan uppfyllas (scenario ×{k}). Medianflöde {f(p.q50)} m³/s (p10–p90{" "}
-            {f(p.q10)}–{f(p.q90)}); flodbredd {f(p.w)} m ({p.ws === "sword" ? "satellit" : "modellskattad"}); kräver{" "}
-            {f(p.cr10, 1)}–{f(p.cr90, 1)}× flodmedlets specifika flöde. Flödet överstiger den nivå som behövs ≈{" "}
+            Screeningens bedömning: <b>{KLASS_LABEL[klass(p, k)]}</b>, {f(pk(p, k) * 100)} %
+            modellerad chans att flödes- och geometrikriterierna kan uppfyllas (scenario ×{k}).
+            Medianflöde {f(p.q50)} m³/s (p10–p90 {f(p.q10)}–{f(p.q90)}); flodbredd {f(p.w)} m (
+            {p.ws === "sword" ? "satellit" : "modellskattad"}); kräver {f(p.cr10, 1)}–{f(p.cr90, 1)}
+            × flodmedlets specifika flöde. Flödet överstiger den nivå som behövs ≈{" "}
             {f(fdcShare(p, fdc, k))} % av tiden (modellerad varaktighetskurva).
           </p>
-          <FdcChart plant={p} fdc={fdc} k={k} className="my-1.5 block h-auto w-full max-w-[440px]" />
+          <FdcChart
+            plant={p}
+            fdc={fdc}
+            k={k}
+            className="my-1.5 block h-auto w-full max-w-[440px]"
+          />
 
           <h3 className={H3}>Mätningar, i ordning</h3>
           <ol className="list-decimal space-y-1 pl-5">
             <li>
-              Skrivbordskontroll (1 h): lokalisera det verkliga utloppet/utloppskanalen i flygbilder; verkets punkt
-              ligger {f(p.sd)} m från den modellerade flodsträckan
+              Skrivbordskontroll (1 h): lokalisera det verkliga utloppet/utloppskanalen i
+              flygbilder; verkets punkt ligger {f(p.sd)} m från den modellerade flodsträckan
               {p.sr > 3
                 ? ` och flödet är oklart (×${f(p.sr, 1)}) mellan sträckor, så bekräfta vilken älv verket mynnar i`
                 : ""}
               .
             </li>
             <li>
-              Djupmätning (ekolod/multibeam) över första kilometern nedströms utloppet: tvärsnitt var ~50–100 m. Leta
-              efter en sammanhängande zon ≥ 10 × 20 m med djup ≥ 5 m{" "}
-              <b>vid den vattennivå som överskrids 95 % av tiden</b>. Mät vid känt vattenstånd och korrigera med
-              pegel/avbördningskurva (modellerat lågflöde här: {f(p.q95)} m³/s).
+              Djupmätning (ekolod/multibeam) över första kilometern nedströms utloppet: tvärsnitt
+              var ~50–100 m. Leta efter en sammanhängande zon ≥ 10 × 20 m med djup ≥ 5 m{" "}
+              <b>vid den vattennivå som överskrids 95 % av tiden</b>. Mät vid känt vattenstånd och
+              korrigera med pegel/avbördningskurva (modellerat lågflöde här: {f(p.q95)} m³/s).
             </li>
             <li>
-              ADCP-hastighetstransekter i samma zon vid två driftlägen (turbinerna vid hög och låg last). Testa om den
-              djupmedelvärdesbildade hastigheten är &gt; 1,3 m/s under ≥ 50 % av tiden; modellens medianflöde är{" "}
-              {f(p.q50)} m³/s och ungefär {f(need)} m³/s behövs för zonen (scenario ×{k}).
+              ADCP-hastighetstransekter i samma zon vid två driftlägen (turbinerna vid hög och låg
+              last). Testa om den djupmedelvärdesbildade hastigheten är &gt; 1,3 m/s under ≥ 50 % av
+              tiden; modellens medianflöde är {f(p.q50)} m³/s och ungefär {f(need)} m³/s behövs för
+              zonen (scenario ×{k}).
             </li>
             <li>
-              Be driftansvarig om timvis vattenföring/produktion (turbinflödesserie) för att kvantifiera hur ofta
-              utloppet faktiskt strömmar
-              {p.qt ? ` (dimensionerande turbinflöde ≈ ${f(p.qt)} m³/s ur kapacitet och fallhöjd)` : ""}
+              Be driftansvarig om timvis vattenföring/produktion (turbinflödesserie) för att
+              kvantifiera hur ofta utloppet faktiskt strömmar
+              {p.qt
+                ? ` (dimensionerande turbinflöde ≈ ${f(p.qt)} m³/s ur kapacitet och fallhöjd)`
+                : ""}
               {p.rg ? (
                 <>
-                  . <b>Reglerrisk flaggad</b> ({p.t === "HDAM" ? "magasinsverk" : "låg kapacitetsfaktor"}
+                  . <b>Reglerrisk flaggad</b> (
+                  {p.t === "HDAM" ? "magasinsverk" : "låg kapacitetsfaktor"}
                   {p.cf != null ? `, kapacitetsfaktor ${f(p.cf * 100)} %` : ""})
                 </>
               ) : null}
@@ -96,16 +107,17 @@ export function FieldPlan({
               ) : null}
             </li>
             <li>
-              Begränsningar som screeningen inte bedömer: skräp/sediment, Natura 2000 och fiskpassage,
-              ägande/tillstånd, uppdämningseffekt på verkets fallhöjd, elprisets säsongsprofil.
+              Begränsningar som screeningen inte bedömer: skräp/sediment, Natura 2000 och
+              fiskpassage, ägande/tillstånd, uppdämningseffekt på verkets fallhöjd, elprisets
+              säsongsprofil.
             </li>
           </ol>
 
           <h3 className={H3}>Beslutsregel</h3>
           <p>
-            <b>Gå vidare</b> om en sammanhängande zon ≥ 10 × 20 m har djup ≥ 5 m vid 95 %-överskridandenivån och
-            djupmedelvärdesbildad hastighet &gt; 1,3 m/s under ≥ 50 % av tiden. <b>Avbryt</b> annars. Screeningen har
-            inte verifierat något av detta.
+            <b>Gå vidare</b> om en sammanhängande zon ≥ 10 × 20 m har djup ≥ 5 m vid 95
+            %-överskridandenivån och djupmedelvärdesbildad hastighet &gt; 1,3 m/s under ≥ 50 % av
+            tiden. <b>Avbryt</b> annars. Screeningen har inte verifierat något av detta.
           </p>
 
           <h3 className={H3}>Största osäkerheter</h3>

@@ -10,12 +10,23 @@ const T = 8;
 const B = 32;
 
 /** Modelled flow-duration curve with the flow the zone needs drawn across it. */
-export function FdcChart({ plant, fdc, k, className }: { plant: Plant; fdc: Fdc; k: Scenario; className?: string }) {
+export function FdcChart({
+  plant,
+  fdc,
+  k,
+  className,
+}: {
+  plant: Plant;
+  fdc: Fdc;
+  k: Scenario;
+  className?: string;
+}) {
   const e = fdc.exceedance_pct;
   const top = plant.q50 * (fdc.p90[0] ?? 1);
   const x = (pct: number) => L + ((W - L - R) * pct) / 100;
   const y = (v: number) => T + (H - T - B) * (1 - Math.min(v, top * 1.02) / top / 1.02);
-  const line = (shape: number[]) => e.map((pct, i) => `${x(pct)},${y(plant.q50 * (shape[i] ?? 0))}`);
+  const line = (shape: number[]) =>
+    e.map((pct, i) => `${x(pct)},${y(plant.q50 * (shape[i] ?? 0))}`);
   const need = neededFlow(plant, k);
   const ny = y(need);
   return (
@@ -25,9 +36,28 @@ export function FdcChart({ plant, fdc, k, className }: { plant: Plant; fdc: Fdc;
         points={`${line(fdc.p90).join(" ")} ${line(fdc.p10).toReversed().join(" ")}`}
         className="fill-primary/15"
       />
-      <polyline points={line(fdc.median).join(" ")} fill="none" className="stroke-primary" strokeWidth={2} />
-      <line x1={L} x2={W - R} y1={ny} y2={ny} className="stroke-destructive" strokeDasharray="4 3" />
-      <line x1={x(50)} x2={x(50)} y1={T} y2={H - B} className="stroke-neutral" strokeDasharray="2 3" />
+      <polyline
+        points={line(fdc.median).join(" ")}
+        fill="none"
+        className="stroke-primary"
+        strokeWidth={2}
+      />
+      <line
+        x1={L}
+        x2={W - R}
+        y1={ny}
+        y2={ny}
+        className="stroke-destructive"
+        strokeDasharray="4 3"
+      />
+      <line
+        x1={x(50)}
+        x2={x(50)}
+        y1={T}
+        y2={H - B}
+        className="stroke-neutral"
+        strokeDasharray="2 3"
+      />
       <text
         x={L + 6}
         y={ny > H - B - 14 ? ny - 5 : ny + 12}

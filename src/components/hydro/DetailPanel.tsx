@@ -5,7 +5,16 @@ import { iceFactor, iceFreeShare, klass, pk } from "@/lib/hydro/model";
 import type { Fdc, Plant } from "@/lib/hydro/types";
 import { cn } from "@/lib/utils";
 
-import { ACT_BUTTON, AgentMark, Box, Check, Chip, SectionTitle, type LightColor } from "./bits";
+import {
+  ACT_BUTTON,
+  AgentMark,
+  Box,
+  Check,
+  Chip,
+  CTA_BUTTON,
+  SectionTitle,
+  type LightColor,
+} from "./bits";
 import { FdcChart, fdcShare } from "./FdcChart";
 import type { ViewSettings } from "./settings";
 
@@ -59,24 +68,39 @@ export function DetailPanel({
   const share = fdcShare(p, fdc, k);
   return (
     <div>
-      <div className="text-[19px] leading-tight font-semibold">{p.n}</div>
-      <div className="text-muted-foreground">
+      <div className="font-display text-[22px] leading-tight font-semibold tracking-tight">
+        {p.n}
+      </div>
+      <div className="mt-0.5 text-[13px] text-muted-foreground">
         {p.id} · {p.c} · {p.t} · {f(p.mw)} MW{p.hd ? ` · fallhöjd ${f(p.hd)} m` : ""}{" "}
         <Chip kind="observation">observation</Chip>
         <Chip kind="unknown">{SOURCE_LABEL[p.src] ?? "JRC"}</Chip>
       </div>
 
-      <div className={cn("my-2 rounded-[10px] px-3 py-2.5 text-white", VERDICT[cls].cls)}>
-        <b>{VERDICT[cls].label}</b>
-        <small className="block text-[12.5px] opacity-95">
-          {cls === "unsuitable"
-            ? `Även om fåran pressade ihop flödet 5× når siffrorna inte kriterierna (P ${f(p.p5 * 100)} %).`
-            : `${f(prob * 100)} % chans att flöde och geometri passar kriterierna (scenario ×${k}). Inte verifierat.`}
-        </small>
+      <div
+        className={cn(
+          "my-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl px-3.5 py-3 text-on-status shadow-sm",
+          VERDICT[cls].cls,
+        )}
+      >
+        <div>
+          <b className="font-display text-[15px]">{VERDICT[cls].label}</b>
+          <small className="mt-0.5 block text-[12.5px] leading-snug opacity-95">
+            {cls === "unsuitable"
+              ? `Även om fåran pressade ihop flödet 5× når siffrorna inte kriterierna (P ${f(p.p5 * 100)} %).`
+              : `Chans att flöde och geometri passar kriterierna (scenario ×${k}). Inte verifierat.`}
+          </small>
+        </div>
+        {cls === "unsuitable" ? null : (
+          <div className="tabular font-display text-3xl leading-none font-bold">
+            {f(prob * 100)}
+            <span className="text-base font-semibold"> %</span>
+          </div>
+        )}
       </div>
 
-      <button type="button" onClick={onAgent} className={cn(ACT_BUTTON, "mb-1 w-full justify-center py-2 font-semibold")}>
-        <AgentMark className="size-5" />
+      <button type="button" onClick={onAgent} className={cn(CTA_BUTTON, "mb-2")}>
+        <AgentMark className="size-5" inverted />
         {hasSavedAnalysis ? "Öppna agentens analys" : "Låt agenten analysera platsen"}
       </button>
 
@@ -84,7 +108,10 @@ export function DetailPanel({
         Medianflöde {f(p.q50)} m³/s (p10–p90 {f(p.q10)}–{f(p.q90)}), lågflöde {f(p.q95)} m³/s{" "}
         <Chip kind="model">modell</Chip>
       </Check>
-      <Check color={prob >= 0.5 ? "g" : prob >= 0.15 ? "a" : "r"} title="Koncentrerar fåran flödet tillräckligt?">
+      <Check
+        color={prob >= 0.5 ? "g" : prob >= 0.15 ? "a" : "r"}
+        title="Koncentrerar fåran flödet tillräckligt?"
+      >
         Flodbredd {f(p.w)} m{" "}
         {p.ws === "sword" ? (
           <Chip kind="model">satellit</Chip>
@@ -94,8 +121,9 @@ export function DetailPanel({
         · kräver {f(p.cr10, 1)}–{f(p.cr90, 1)}× flodmedlets specifika flöde (scenario ×{k}){" "}
         <Chip kind="assumption">antagande</Chip>
         <br />
-        Kriterierna kan bara uppfyllas om flödet är samlat i en fåra som är ≲ <b>{f(Math.max(p.wmax, 0))} m</b> bred
-        (zonen kräver ≥ 10 m) <Chip kind="model">modell</Chip>
+        Kriterierna kan bara uppfyllas om flödet är samlat i en fåra som är ≲{" "}
+        <b>{f(Math.max(p.wmax, 0))} m</b> bred (zonen kräver ≥ 10 m){" "}
+        <Chip kind="model">modell</Chip>
       </Check>
       <Check color="x" title="Djup ≥ 5 m vid lågvatten">
         Okänt. Kräver djupmätning. <Chip kind="unknown">okänt</Chip>
@@ -122,8 +150,8 @@ export function DetailPanel({
         {p.qt ? (
           <>
             <br />
-            Turbinerna släpper igenom ≈ {f(p.qt)} m³/s vid full last (fallhöjd {f(p.hd)} m) = {f(p.qr, 1)}× flodens
-            median: {p.qc} <Chip kind="model">modell</Chip>
+            Turbinerna släpper igenom ≈ {f(p.qt)} m³/s vid full last (fallhöjd {f(p.hd)} m) ={" "}
+            {f(p.qr, 1)}× flodens median: {p.qc} <Chip kind="model">modell</Chip>
           </>
         ) : null}
       </Check>
@@ -148,22 +176,24 @@ export function DetailPanel({
 
       {p.src === "MASTR" ? (
         <Box warn>
-          Tyskt småverk ur Marktstammdatenregistret: fallhöjd och årsproduktion saknas, och punkten kan ligga vid en
-          sidokanal. Flödet är flodens flöde på närmaste sträcka, så lita mindre på sannolikheten.
+          Tyskt småverk ur Marktstammdatenregistret: fallhöjd och årsproduktion saknas, och punkten
+          kan ligga vid en sidokanal. Flödet är flodens flöde på närmaste sträcka, så lita mindre på
+          sannolikheten.
         </Box>
       ) : null}
       {p.fm ? (
         <Box warn>
-          Datakontroll: uppströmsareorna i SWORD och HydroRIVERS skiljer sig (×{f(p.fr, 1)}), så flodsträckan kan vara
-          felmatchad.
+          Datakontroll: uppströmsareorna i SWORD och HydroRIVERS skiljer sig (×{f(p.fr, 1)}), så
+          flodsträckan kan vara felmatchad.
         </Box>
       ) : null}
 
       <SectionTitle className="mt-3">Flödesregim (modellerad)</SectionTitle>
       <FdcChart plant={p} fdc={fdc} k={k} />
       <div className="text-[12.5px] text-muted-foreground">
-        Flödet ligger över den nivå som behövs ≈ <b>{f(share)} %</b> av tiden (kravet är ≥ 50 %). Kurva = verkets Q50
-        × medianformen från GloFAS för {fdc.n} verk, skuggat p10–p90 <Chip kind="model">modell</Chip>
+        Flödet ligger över den nivå som behövs ≈ <b>{f(share)} %</b> av tiden (kravet är ≥ 50 %).
+        Kurva = verkets Q50 × medianformen från GloFAS för {fdc.n} verk, skuggat p10–p90{" "}
+        <Chip kind="model">modell</Chip>
       </div>
 
       <SectionTitle className="mt-3">Nästa mätning</SectionTitle>
@@ -182,8 +212,8 @@ export function DetailPanel({
       </div>
       {p.g50 != null ? (
         <div className="mt-1.5 text-[12.5px] text-muted-foreground">
-          Andra modellen (GloFAS), medianflöde: {f(p.g50)} m³/s, {p.ga ? "stämmer överens" : "stämmer inte överens"}{" "}
-          <Chip kind="model">modell</Chip>
+          Andra modellen (GloFAS), medianflöde: {f(p.g50)} m³/s,{" "}
+          {p.ga ? "stämmer överens" : "stämmer inte överens"} <Chip kind="model">modell</Chip>
         </div>
       ) : null}
       <div className="mt-1.5 text-[12.5px] text-muted-foreground">

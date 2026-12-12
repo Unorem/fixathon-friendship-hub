@@ -4,7 +4,11 @@ import { Trash2 } from "lucide-react";
 import { useEffect } from "react";
 import { z } from "zod";
 
-import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
+import {
+  Conversation,
+  ConversationContent,
+  ConversationScrollButton,
+} from "@/components/ai-elements/conversation";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
 import {
   PromptInput,
@@ -14,8 +18,20 @@ import {
   type PromptInputMessage,
 } from "@/components/ai-elements/prompt-input";
 import { Shimmer } from "@/components/ai-elements/shimmer";
-import { Tool, ToolContent, ToolHeader, ToolInput, ToolOutput } from "@/components/ai-elements/tool";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import {
+  Tool,
+  ToolContent,
+  ToolHeader,
+  ToolInput,
+  ToolOutput,
+} from "@/components/ai-elements/tool";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { f, KLASS_LABEL } from "@/lib/hydro/format";
 
 import { AgentMark, Box } from "./bits";
@@ -73,8 +89,10 @@ function PlantRows({ output, onSelect }: { output: unknown; onSelect: (id: strin
               </span>
               <span className="text-muted-foreground">
                 {p.distance_km != null ? `${f(p.distance_km, 1)} km · ` : ""}
-                {p.verdict === "unsuitable" ? KLASS_LABEL.unsuitable : `P ${f(p.probability_pct)} %`} · Q50{" "}
-                {f(p.median_flow_m3s)}
+                {p.verdict === "unsuitable"
+                  ? KLASS_LABEL.unsuitable
+                  : `P ${f(p.probability_pct)} %`}{" "}
+                · Q50 {f(p.median_flow_m3s)}
               </span>
             </button>
           </li>
@@ -84,7 +102,13 @@ function PlantRows({ output, onSelect }: { output: unknown; onSelect: (id: strin
   );
 }
 
-function AgentMessage({ message, onSelect }: { message: UIMessage; onSelect: (id: string) => void }) {
+function AgentMessage({
+  message,
+  onSelect,
+}: {
+  message: UIMessage;
+  onSelect: (id: string) => void;
+}) {
   return (
     <Message from={message.role}>
       <MessageContent className="group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground">
@@ -108,8 +132,12 @@ function AgentMessage({ message, onSelect }: { message: UIMessage; onSelect: (id
                 />
                 <ToolContent>
                   <ToolInput input={part.input} />
-                  {part.state === "output-available" ? <PlantRows output={part.output} onSelect={onSelect} /> : null}
-                  {part.state === "output-error" ? <ToolOutput output={undefined} errorText={part.errorText} /> : null}
+                  {part.state === "output-available" ? (
+                    <PlantRows output={part.output} onSelect={onSelect} />
+                  ) : null}
+                  {part.state === "output-error" ? (
+                    <ToolOutput output={undefined} errorText={part.errorText} />
+                  ) : null}
                 </ToolContent>
               </Tool>
             );
@@ -133,12 +161,14 @@ export function AgentPanel({
   onSelectPlant: (id: string) => void;
   onSaved: () => void;
 }) {
-  const { messages, status, error, sendMessage, stop, setMessages, regenerate, clearError } = useChat({
-    chat: session.chat,
-  });
+  const { messages, status, error, sendMessage, stop, setMessages, regenerate, clearError } =
+    useChat({
+      chat: session.chat,
+    });
   const busy = status === "submitted" || status === "streaming";
   const last = messages.at(-1);
-  const waiting = busy && (last?.role !== "assistant" || !last.parts.some((p) => p.type === "text" && p.text));
+  const waiting =
+    busy && (last?.role !== "assistant" || !last.parts.some((p) => p.type === "text" && p.text));
 
   useEffect(() => {
     if (status !== "ready") return;
@@ -158,7 +188,7 @@ export function AgentPanel({
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 pr-8">
             <AgentMark className="size-9 shrink-0" />
             <div className="min-w-0">
-              <SheetTitle className="truncate text-base">{session.title}</SheetTitle>
+              <SheetTitle className="truncate font-display text-base">{session.title}</SheetTitle>
               <SheetDescription className="truncate text-xs">{session.subtitle}</SheetDescription>
             </div>
             {messages.length > 0 && !busy ? (
@@ -184,8 +214,8 @@ export function AgentPanel({
               <div className="flex flex-col items-center gap-3 py-8 text-center">
                 <AgentMark className="size-14" />
                 <p className="max-w-xs text-sm text-muted-foreground">
-                  Agenten läser screeningens tal, jämför med andra verk och säger vad som bör mätas först. Den
-                  verifierar inget i fält.
+                  Agenten läser screeningens tal, jämför med andra verk och säger vad som bör mätas
+                  först. Den verifierar inget i fält.
                 </p>
                 <div className="flex flex-col gap-1.5">
                   {session.suggestions.map((s) => (
@@ -204,7 +234,9 @@ export function AgentPanel({
             {messages.map((m) => (
               <AgentMessage key={m.id} message={m} onSelect={onSelectPlant} />
             ))}
-            {waiting ? <Shimmer className="text-sm">Agenten går igenom screeningdatan…</Shimmer> : null}
+            {waiting ? (
+              <Shimmer className="text-sm">Agenten går igenom screeningdatan…</Shimmer>
+            ) : null}
             {error ? (
               <Box warn className="my-0 text-sm">
                 {error.message || "Agenten kunde inte svara just nu."}{" "}

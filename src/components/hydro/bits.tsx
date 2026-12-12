@@ -16,7 +16,7 @@ export function Chip({ kind, children }: { kind: ChipKind; children: ReactNode }
   return (
     <span
       className={cn(
-        "ml-1 inline-block rounded-lg border px-1.5 text-[10.5px] whitespace-nowrap",
+        "ml-1 inline-block rounded-full border px-1.5 text-[10.5px] leading-[1.5] font-medium whitespace-nowrap",
         CHIP[kind],
       )}
     >
@@ -45,11 +45,11 @@ export function Check({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[22px_minmax(0,1fr)] gap-x-2 border-b border-border py-2 last:border-0">
+    <div className="grid grid-cols-[22px_minmax(0,1fr)] gap-x-2 border-b border-border py-2.5 last:border-0">
       <div className={cn("mt-1 size-3.5 rounded-full", LIGHT[color])} />
       <div>
         <b className="font-semibold">{title}</b>
-        <div className="text-[12.5px] text-muted-foreground">{children}</div>
+        <div className="mt-0.5 text-[12.5px] leading-relaxed text-muted-foreground">{children}</div>
       </div>
     </div>
   );
@@ -57,7 +57,7 @@ export function Check({
 
 export function Stat({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
-    <div className="flex justify-between gap-3 border-b border-border py-1 text-[13px]">
+    <div className="tabular flex justify-between gap-3 border-b border-border py-1.5 text-[13px]">
       <span>{label}</span>
       <b className="text-right">{value}</b>
     </div>
@@ -68,7 +68,7 @@ export function SectionTitle({ children, className }: { children: ReactNode; cla
   return (
     <h2
       className={cn(
-        "mb-2 text-xs font-semibold tracking-wider text-muted-foreground uppercase",
+        "mb-2 font-display text-[11px] font-semibold tracking-[0.08em] text-muted-foreground uppercase",
         className,
       )}
     >
@@ -77,11 +77,19 @@ export function SectionTitle({ children, className }: { children: ReactNode; cla
   );
 }
 
-export function Box({ warn, children, className }: { warn?: boolean; children: ReactNode; className?: string }) {
+export function Box({
+  warn,
+  children,
+  className,
+}: {
+  warn?: boolean;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <div
       className={cn(
-        "my-2 rounded-lg border px-2.5 py-2",
+        "my-2 rounded-xl border px-3 py-2.5",
         warn ? "border-caution-border bg-caution" : "border-tint-border bg-tint",
         className,
       )}
@@ -92,17 +100,22 @@ export function Box({ warn, children, className }: { warn?: boolean; children: R
 }
 
 export const ACT_BUTTON =
-  "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-primary bg-card px-2.5 py-1.5 text-[12.5px] text-primary transition-colors hover:bg-primary hover:text-primary-foreground";
+  "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-primary/40 bg-card px-3 py-1.5 text-[12.5px] font-medium text-primary transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
+
+export const CTA_BUTTON =
+  "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden";
 
 /** The agent's mark: a turbine rotor inside a water drop. */
-export function AgentMark({ className }: { className?: string }) {
+export function AgentMark({ className, inverted }: { className?: string; inverted?: boolean }) {
+  const drop = inverted ? "fill-primary-foreground" : "fill-primary";
+  const rotor = inverted ? "fill-primary" : "fill-primary-foreground";
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       <path
         d="M16 2.5c5.2 6.3 9.5 11 9.5 16.4a9.5 9.5 0 0 1-19 0C6.500 13.5 10.8 8.800 16 2.5Z"
-        className="fill-primary"
+        className={drop}
       />
-      <g className="fill-primary-foreground">
+      <g className={rotor}>
         <circle cx="16" cy="19" r="1.900" />
         <path d="M16 17.6c-1.900-2.300-1.700-5 0-6.600 1.700 1.600 1.900 4.300 0 6.600Z" />
         <path d="M17.200 19.700c2.900-.5 5.200 1 5.700 3.300-2.200.7-4.700-.5-5.700-3.300Z" />

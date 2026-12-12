@@ -2,6 +2,7 @@ import { Chat } from "@ai-sdk/react";
 import { useQuery } from "@tanstack/react-query";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import type { FeatureCollection } from "geojson";
+import { MousePointerClick } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import geoUrl from "@/data/europe.json?url";
@@ -12,6 +13,7 @@ import { payloadSchema, type Plant } from "@/lib/hydro/types";
 import { cn } from "@/lib/utils";
 
 import { AgentPanel, type AgentSession } from "./AgentPanel";
+import { AgentMark } from "./bits";
 import { loadChat, savedChatKeys } from "./chat-store";
 import { Controls, Legend } from "./Controls";
 import { DetailPanel } from "./DetailPanel";
@@ -21,7 +23,13 @@ import { DEFAULT_SETTINGS, rankSettings, type ViewSettings } from "./settings";
 import { InfoSections, Shortlist } from "./SidePanels";
 
 function isFeatureCollection(v: unknown): v is FeatureCollection {
-  return typeof v === "object" && v !== null && "type" in v && v.type === "FeatureCollection" && "features" in v;
+  return (
+    typeof v === "object" &&
+    v !== null &&
+    "type" in v &&
+    v.type === "FeatureCollection" &&
+    "features" in v
+  );
 }
 
 async function fetchJson(url: string): Promise<unknown> {
@@ -35,17 +43,29 @@ type AgentScope = { type: "plant"; id: string } | { type: "shortlist" };
 const HINT =
   "Klicka på ett verk på kartan eller i listan. Listan är rankad efter förväntad energi × datakvalitet × isfaktor, inte efter lämplighet.";
 
-function Kpi({ value, label, hi, title }: { value: string; label: string; hi?: boolean; title?: string }) {
+function Kpi({
+  value,
+  label,
+  hi,
+  title,
+}: {
+  value: string;
+  label: string;
+  hi?: boolean;
+  title?: string;
+}) {
   return (
     <div
       title={title}
       className={cn(
-        "rounded-lg px-2.5 py-0.5 whitespace-nowrap",
-        hi ? "bg-highlight text-highlight-foreground" : "bg-white/10",
+        "rounded-xl px-3 py-1.5 whitespace-nowrap",
+        hi
+          ? "bg-highlight text-highlight-foreground shadow-sm"
+          : "bg-deep-foreground/10 ring-1 ring-deep-foreground/10",
       )}
     >
-      <b className="block text-base leading-tight">{value}</b>
-      <span className="text-[10.5px] opacity-80">{label}</span>
+      <b className="tabular block font-display text-lg leading-tight font-semibold">{value}</b>
+      <span className="text-[11px] opacity-80">{label}</span>
     </div>
   );
 }
@@ -85,9 +105,15 @@ export function HydroApp() {
   const refreshSaved = useCallback(() => setSaved(savedChatKeys()), []);
 
   const all = data.data?.plants;
-  const plants = useMemo(() => (all ? activePlants(all, settings.mastr) : []), [all, settings.mastr]);
+  const plants = useMemo(
+    () => (all ? activePlants(all, settings.mastr) : []),
+    [all, settings.mastr],
+  );
   const countries = useMemo(() => [...new Set(plants.map((p) => p.c))].toSorted(), [plants]);
-  const selected = useMemo(() => plants.find((p) => p.id === selectedId) ?? null, [plants, selectedId]);
+  const selected = useMemo(
+    () => plants.find((p) => p.id === selectedId) ?? null,
+    [plants, selectedId],
+  );
   const top = useMemo(() => ranked(plants, settings), [plants, settings]);
 
   const points = useMemo<MapPoint[]>(() => {
@@ -197,23 +223,32 @@ export function HydroApp() {
 
   return (
     <div className="flex min-h-screen flex-col text-sm lg:h-screen">
-      <header className="flex flex-wrap items-center gap-3 bg-deep px-4 py-1.5 text-deep-foreground">
-        <h1 className="text-[17px] font-bold tracking-wide">
-          Hydro-Screen <span className="font-normal opacity-60">Europa</span>
-        </h1>
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-deep bg-header px-5 py-2.5 text-deep-foreground">
+        <div className="flex items-center gap-2.5">
+          <AgentMark className="size-8" inverted />
+          <div>
+            <h1 className="font-display text-lg leading-none font-bold tracking-tight">
+              Hydro-Screen <span className="font-medium opacity-60">Europa</span>
+            </h1>
+            <p className="mt-1 text-[11.5px] leading-none opacity-70">Var ska vi mäta först?</p>
+          </div>
+        </div>
         <button
           type="button"
           title="Om verktyget"
           aria-label="Om verktyget"
           aria-expanded={about}
           onClick={() => setAbout((v) => !v)}
-          className="size-[22px] cursor-pointer rounded-full border border-white/45 text-xs font-semibold hover:bg-white/15"
+          className="size-6 cursor-pointer rounded-full border border-deep-foreground/45 text-xs font-semibold transition-colors hover:bg-deep-foreground/15"
         >
           i
         </button>
         {meta ? (
           <div className="flex flex-wrap gap-2 lg:ml-auto">
-            <Kpi value={f(meta.total - (settings.mastr ? 0 : meta.total_mastr))} label="Screenade verk" />
+            <Kpi
+              value={f(meta.total - (settings.mastr ? 0 : meta.total_mastr))}
+              label="Screenade verk"
+            />
             <Kpi value={f(plants.length)} label="Placerade på en älv" />
             <Kpi value={f(candidates)} label="Kandidater" />
             <Kpi
@@ -226,18 +261,24 @@ export function HydroApp() {
         ) : null}
       </header>
       {about ? (
-        <div className="bg-deep-soft px-4 py-2 text-[13px] text-deep-foreground/90">
+        <div className="bg-deep-soft px-5 py-2.5 text-[13px] text-deep-foreground/90">
           <p className="max-w-[880px]">
-            Screenar befintliga vattenkraftverk efter platser där en hydrokinetisk turbin skulle kunna fungera i älven
-            strax nedströms, och talar om för mätteamet vilka som ska undersökas först. Inget verk kallas ”lämpligt”:
-            djup och hastighet kräver fältmätning.
+            Screenar befintliga vattenkraftverk efter platser där en hydrokinetisk turbin skulle
+            kunna fungera i älven strax nedströms, och talar om för mätteamet vilka som ska
+            undersökas först. Inget verk kallas ”lämpligt”: djup och hastighet kräver fältmätning.
           </p>
         </div>
       ) : null}
 
-      <main className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[60vh_auto] lg:grid-cols-[minmax(0,1fr)_400px] lg:grid-rows-1">
+      <main className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[60vh_auto] lg:grid-cols-[minmax(0,1fr)_430px] lg:grid-rows-1">
         <div className="relative min-h-[420px]">
-          <MapView points={points} geo={geo.data} target={target} tiles={settings.tiles} onSelect={setSelectedId} />
+          <MapView
+            points={points}
+            geo={geo.data}
+            target={target}
+            tiles={settings.tiles}
+            onSelect={setSelectedId}
+          />
           <Controls settings={settings} countries={countries} onChange={change} />
           <Legend />
           {data.isPending ? (
@@ -247,8 +288,8 @@ export function HydroApp() {
           ) : null}
         </div>
 
-        <aside className="flex flex-col border-l border-border bg-card lg:overflow-auto">
-          <div className="border-b border-border px-4 py-3">
+        <aside className="flex flex-col border-l border-border bg-card shadow-[-8px_0_24px_-16px_var(--deep)] lg:overflow-auto">
+          <div className="border-b border-border px-5 py-4">
             {selected && meta ? (
               <DetailPanel
                 plant={selected}
@@ -259,7 +300,10 @@ export function HydroApp() {
                 onAgent={() => void openAgent({ type: "plant", id: selected.id }, selected)}
               />
             ) : (
-              <div className="text-muted-foreground">{HINT}</div>
+              <div className="flex items-start gap-3 rounded-xl border border-dashed border-border bg-muted px-3.5 py-3 text-[13px] text-muted-foreground">
+                <MousePointerClick className="mt-0.5 size-4 shrink-0 text-primary" />
+                <p>{HINT}</p>
+              </div>
             )}
           </div>
           <Shortlist
@@ -275,7 +319,12 @@ export function HydroApp() {
       </main>
 
       {planOpen && selected && meta ? (
-        <FieldPlan plant={selected} fdc={meta.fdc} settings={settings} onClose={() => setPlanOpen(false)} />
+        <FieldPlan
+          plant={selected}
+          fdc={meta.fdc}
+          settings={settings}
+          onClose={() => setPlanOpen(false)}
+        />
       ) : null}
       {session ? (
         <AgentPanel
