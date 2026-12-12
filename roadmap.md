@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Translate remaining analysis evidence labels and missing-evidence prefixes in the shared analysis/field-plan view and copied English text; Swedish/English browser checks verify saved/reloaded results, copy and unchanged raw JSON without paid AI runs.
+
 - [x] Translate wider-analysis progress and shared chat-tool statuses/headings/results; Swedish/English desktop and mobile checks pass with cost-free responses and preserved queries/URLs.
 
 - [x] Anton's bug sweep: descriptive plant labels translated throughout UI, map, AI lookup rows, failure labels, copied text and CSV; original dossiers/JSON and settled AI results preserved. Fixed negative cost estimates, repeated known-site IDs and rounded-away small capacities. Both languages, 33 country filters, scenario/advanced controls, chats/reload, sheets, CSV/JSON/copy, print styles and 653×495/390×800 screens checked; 43 tests and lint pass. No paid AI runs or native print-dialog/Safari checks.

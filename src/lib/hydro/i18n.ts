@@ -3,8 +3,9 @@ import { extraTranslations, translateDatasetText } from "./translations-extra";
 export type Language = "sv" | "en";
 const english: Readonly<Record<string, string>> = { ...translations, ...extraTranslations };
 
-/** Translate progress labels without altering search queries or retrieved URLs. */
-function translateProgressText(text: string): string | undefined {
+/** Translate fixed prefixes without altering research text, queries or retrieved URLs. */
+function translatePrefixedText(text: string): string | undefined {
+  if (text.startsWith("Inget hittat:")) return `Nothing found:${text.slice("Inget hittat:".length)}`;
   if (text.startsWith("Söker: ")) {
     const query = text.slice("Söker: ".length);
     return `Searching: ${query === "webben" ? "the web" : query}`;
@@ -21,7 +22,7 @@ export function translate(
   const source = text ?? "";
   const template =
     language === "en"
-      ? (english[source] ?? translateProgressText(source) ?? translateDatasetText(source) ?? source)
+      ? (english[source] ?? translatePrefixedText(source) ?? translateDatasetText(source) ?? source)
       : source;
   return template.replace(/\{\{(\d+)\}\}/g, (_, n: string) => String(values[Number(n)] ?? ""));
 }

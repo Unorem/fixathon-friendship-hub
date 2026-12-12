@@ -41,7 +41,7 @@ function Findings({ items, run }: { items: (Finding | RedFlag)[]; run: AnalysisR
         const source = run.result.källor.find((k) => k.id === x.källa_id);
         return (
           <li key={x.text} className="leading-relaxed">
-            {x.text}
+            {t(x.text)}
             {"allvar" in x ? <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-xs font-semibold">{t(x.allvar)}</span> : null}
             <Chip kind={KIND_CHIP[x.typ]}>{t(KIND_LABEL[x.typ])}</Chip>
             {source ? (
@@ -66,8 +66,8 @@ function Bullets({ items }: { items: string[] }) {
   if (items.length === 0) return <p className="text-muted-foreground">{t("Inget hittat.")}</p>;
   return (
     <ul className="list-disc space-y-1 pl-4.5 leading-relaxed">
-      {items.map((t) => (
-        <li key={t}>{t}</li>
+      {items.map((text) => (
+        <li key={text}>{t(text)}</li>
       ))}
     </ul>
   );
