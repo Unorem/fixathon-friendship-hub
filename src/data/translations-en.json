@@ -414,5 +414,22 @@
   "Datakälla": "Data source",
   "Koncentration ×2 (antagande)": "Concentration ×2 (assumption)",
   "Djup och hastighet kräver fältmätning.": "Depth and velocity require field measurements.",
-  "Hämtad": "Retrieved"
+  "Hämtad": "Retrieved",
+  "Visa guide": "Show guide",
+  "Introduktionsguide": "Introduction guide",
+  "Guide · {{0}} av 3": "Guide · {{0}} of 3",
+  "Stäng guide": "Close guide",
+  "Kartans färger": "Map colours",
+  "Läs ett verk": "Read a plant",
+  "Nyttan med rangordningen": "Why ranking matters",
+  "Grön: prioriterad kandidat i modellen (minst 50 % vid ×2). Gul: kandidat, lägre modellsannolikhet. Grå: utesluten av screeningen. Färgerna bekräftar inte djup eller hastighet.": "Green: priority candidate in the model (at least 50% at ×2). Yellow: candidate with lower model probability. Grey: excluded by screening. Colours do not confirm depth or velocity.",
+  "Registrerat läge och kapacitet.": "Recorded location and capacity.",
+  "Beräknat flöde och sannolikhet, inte fältmätningar.": "Calculated flow and probability, not field measurements.",
+  "Koncentration ×2 behöver kontrolleras på plats.": "Concentration ×2 must be checked on site.",
+  "Kandidatytan är markerad. Guiden väljer inget verk och startar ingen AI-analys.": "The candidate area is highlighted. The guide does not select a plant or start an AI analysis.",
+  "Undersökningsplaneraren jämför modellens ordning, största floderna först och slump på samma urval. Träffarna bygger på modellens egna, inte verklighetsvaliderade sannolikheter. Jämförelsen är delvis cirkulär; kostnaden är ett antagande.": "The survey planner compares model order, biggest rivers first and random on the same pool. Hits use the model’s own probabilities, not validated against real sites. The comparison is partly circular; cost is an assumption.",
+  "Föregående": "Previous",
+  "Nästa": "Next",
+  "Avsluta guide": "Finish guide",
+  "Esc stänger. Kartan kan användas medan guiden är öppen.": "Esc closes the guide. You can use the map while the guide is open."
 }

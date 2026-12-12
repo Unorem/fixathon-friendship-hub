@@ -43,6 +43,8 @@ import { usePlantAnalysis } from "./use-analysis";
 import { ReviewBatch } from "./ReviewBatch";
 import { SelectionCard } from "./SelectionCard";
 import { SurveyPlanner } from "./SurveyPlanner";
+import { IntroGuide, useIntroGuide } from "./IntroGuide";
+import { INTRO_STEPS } from "@/lib/hydro/intro-guide";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { LanguageSelector } from "./LanguageProvider";
 
@@ -113,6 +115,7 @@ export function HydroApp() {
   });
 
   const [settings, setSettings] = useState<ViewSettings>(() => fixedSettings(DEFAULT_SETTINGS));
+  const guide = useIntroGuide(Boolean(data.data));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [target, setTarget] = useState<MapTarget>(EUROPE);
   const [about, setAbout] = useState(false);
@@ -295,9 +298,10 @@ export function HydroApp() {
   const candidates = plants.filter((p) => !isExcluded(p)).length;
 
   return (
-    <div className="flex min-h-screen flex-col text-sm min-[900px]:h-screen">
+    <div data-intro-step={guide.step === null ? undefined : INTRO_STEPS[guide.step]} className="flex min-h-screen flex-col text-sm min-[900px]:h-screen">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 bg-deep bg-header px-5 py-2.5 text-deep-foreground">
         <LanguageSelector />
+        <button id="show-intro-guide" type="button" disabled={!data.data} aria-expanded={guide.step !== null} onClick={guide.open} className="rounded-lg border border-deep-foreground/40 px-3 py-1.5 text-xs font-semibold hover:bg-deep-foreground/15 focus-visible:ring-2 focus-visible:ring-ring">{t("Visa guide")}</button>
         <div className="flex items-center gap-2.5">
           <AgentMark className="size-8" inverted />
           <div>
@@ -374,8 +378,9 @@ export function HydroApp() {
         </div>
 
         <aside className="flex flex-col border-l border-border bg-card shadow-[-8px_0_24px_-16px_var(--deep)] min-[900px]:overflow-auto">
+          {guide.step !== null ? <IntroGuide step={guide.step} onMove={guide.move} onClose={guide.close} /> : null}
           <SelectionCard settings={settings} countries={countries} onChange={change} />
-          <div className="border-b border-border px-5 py-4">
+          <div data-intro-target="candidate" className="border-b border-border px-5 py-4">
             {selected && meta ? (
               <CandidatePanel
                 plant={selected}

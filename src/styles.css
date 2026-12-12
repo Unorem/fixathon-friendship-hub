@@ -314,6 +314,14 @@
   color: var(--foreground);
 }
 
+[data-intro-step="legend"] [data-intro-target="legend"],
+[data-intro-step="candidate"] [data-intro-target="candidate"],
+[data-intro-step="planner"] [data-intro-target="planner"] {
+  outline: 3px solid var(--primary);
+  outline-offset: -3px;
+  scroll-margin-top: 340px;
+}
+
 /* The field plan prints on its own: everything else on the page is hidden. */
 @media print {
   html,

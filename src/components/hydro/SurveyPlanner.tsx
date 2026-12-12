@@ -33,7 +33,7 @@ export function SurveyPlanner({ list }: { list: ReadonlyArray<Plant> }) {
   const y = (hits: number) => T + (H - T - B) * (1 - hits / max);
   const line = (key: "model" | "rivers" | "random") => points.map((p) => `${x(p.n)},${y(p[key])}`).join(" ");
   const limit = points.length - 1;
-  return <section aria-label={t("Vad köper N undersökningar?")} className="border-b border-border px-5 py-4">
+  return <section data-intro-target="planner" aria-label={t("Vad köper N undersökningar?")} className="border-b border-border px-5 py-4">
     <SectionTitle>{t("Vad köper N undersökningar?")} <Chip kind="model">{t("modell")}</Chip></SectionTitle>
     <p className="text-[11px] text-muted-foreground">{t("Förväntade träffar vid ×2 · {{0}} kandidater i aktuellt urval", [f(list.length)])}</p>
     {limit ? <>

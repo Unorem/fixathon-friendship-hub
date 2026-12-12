@@ -124,7 +124,7 @@ const LEGEND = [
 export function Legend() {
   const { t } = useLanguage();
   return (
-    <div className="panel-float absolute bottom-6 left-3 z-10 px-3 py-2 text-xs">
+    <div data-intro-target="legend" className="panel-float absolute bottom-6 left-3 z-10 px-3 py-2 text-xs">
       {LEGEND.map((l) => (
         <div key={l.label} title={t(l.title)} className="my-0.5 flex items-center gap-1.5">
           <span
