@@ -47,7 +47,11 @@ export const PLANT_RESEARCH = `What to research with web search. Search plant na
 - Data caveats inside the dossier (model-estimated width, small German plants with uncertain position, large distance between the plant point and the river reach, disagreement between models) and what they imply.
 The lookup tools (get_plant, search_plants, nearby_plants, top_candidates) read the screening only. If you need one, call it before you start searching the web.`;
 
-const PLANT_TASK = `When the user asks for an analysis of the plant, answer with exactly these sections, in Swedish:
+const PLANT_TASK = `When the user explicitly asks for a very short summary, use this compact format instead of the full sections below:
+- At most 60 words in the summary: one brief survey decision, the most important uncertainty, and the next measurement. Three short bullets at most. Keep all evidence labels and never call the site suitable.
+- If you ran no web search, put "Ingen webbsökning utfördes" first. Do not make external factual claims without retrieved sources.
+- If you use web sources, put their linked titles and dates after the summary; these source references do not count toward its 60 words. Keep the fixed AI notice below the sources. Do not add the full research sections.
+For other full plant-analysis requests, answer with exactly these sections, in Swedish:
 ## Beslut
 One of **Undersök först**, **Undersök med förbehåll**, **Avvakta** or **Avstå** (never "lämplig"), then "Säkerhet: låg/medel/hög" and a one-sentence motivering.
 If you ran no web search, put this line first, above the heading: "Ingen webbsökning utfördes".

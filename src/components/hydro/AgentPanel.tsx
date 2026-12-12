@@ -1,7 +1,7 @@
 import { useChat, type Chat } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
-import { Trash2 } from "lucide-react";
-import { useEffect } from "react";
+import { ArrowUp, Square, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 
 import {
@@ -106,10 +106,13 @@ function PlantRows({ output, onSelect }: { output: unknown; onSelect: (id: strin
 function AgentMessage({
   message,
   onSelect,
+  compact = false,
 }: {
   message: UIMessage;
   onSelect: (id: string) => void;
+  compact?: boolean;
 }) {
+  const [expanded, setExpanded] = useState(false);
   return (
     <Message from={message.role}>
       <MessageContent className="group-[.is-user]:bg-primary group-[.is-user]:text-primary-foreground">
@@ -119,7 +122,20 @@ function AgentMessage({
             return message.role === "user" ? (
               <span key={key}>{part.text}</span>
             ) : (
-              <MessageResponse key={key}>{part.text}</MessageResponse>
+              <div key={key}>
+                <div className={compact && !expanded ? "line-clamp-8" : undefined}>
+                  <MessageResponse>{part.text}</MessageResponse>
+                </div>
+                {compact ? (
+                  <button
+                    type="button"
+                    onClick={() => setExpanded((v) => !v)}
+                    className="mt-1 cursor-pointer text-xs font-medium text-primary underline"
+                  >
+                    {expanded ? "Visa kortfattat" : "Visa hela svaret och källor"}
+                  </button>
+                ) : null}
+              </div>
             );
           }
           if (part.type === "dynamic-tool") {
@@ -156,16 +172,19 @@ export function AgentPanel({
   onClose,
   onSelectPlant,
   onSaved,
+  inline = false,
 }: {
   session: AgentSession;
   onClose: () => void;
   onSelectPlant: (id: string) => void;
   onSaved: () => void;
+  inline?: boolean;
 }) {
   const { messages, status, error, sendMessage, stop, setMessages, regenerate, clearError } =
     useChat({
       chat: session.chat,
     });
+  const [question, setQuestion] = useState("");
   const busy = status === "submitted" || status === "streaming";
   const last = messages.at(-1);
   const waiting =
@@ -182,9 +201,9 @@ export function AgentPanel({
     if (text && !busy) void sendMessage({ text });
   };
 
-  return (
-    <Sheet open onOpenChange={(open) => (open ? undefined : onClose())}>
-      <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-xl">
+  const content = (
+    <>
+      {!inline ? (
         <SheetHeader className="border-b border-border px-4 py-3 text-left">
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 pr-8">
             <AgentMark className="size-9 shrink-0" />
@@ -208,67 +227,114 @@ export function AgentPanel({
             ) : null}
           </div>
         </SheetHeader>
+      ) : null}
 
-        <Conversation className="min-h-0 flex-1">
-          <ConversationContent className="gap-4 p-4">
-            {messages.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 py-8 text-center">
-                <AgentMark className="size-14" />
-                <p className="max-w-xs text-sm text-muted-foreground">
-                  Agenten läser screeningens tal och söker på webben efter det som inte syns i
-                  datan, med källor. Den verifierar inget i fält.
-                </p>
-                <div className="flex flex-col gap-1.5">
-                  {session.suggestions.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => void sendMessage({ text: s })}
-                      className="cursor-pointer rounded-lg border border-primary px-3 py-1.5 text-sm text-primary hover:bg-primary hover:text-primary-foreground"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
+      <Conversation className={inline ? "min-h-0 max-h-[420px]" : "min-h-0 flex-1"}>
+        <ConversationContent className={inline ? "gap-3 p-0 py-3" : "gap-4 p-4"}>
+          {messages.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 py-8 text-center">
+              <AgentMark className="size-14" />
+              <p className="max-w-xs text-sm text-muted-foreground">
+                Agenten läser screeningens tal och söker på webben efter det som inte syns i datan,
+                med källor. Den verifierar inget i fält.
+              </p>
+              <div className="flex flex-col gap-1.5">
+                {session.suggestions.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => void sendMessage({ text: s })}
+                    className="cursor-pointer rounded-lg border border-primary px-3 py-1.5 text-sm text-primary hover:bg-primary hover:text-primary-foreground"
+                  >
+                    {s}
+                  </button>
+                ))}
               </div>
-            ) : null}
-            {messages.map((m) => (
-              <AgentMessage key={m.id} message={m} onSelect={onSelectPlant} />
+            </div>
+          ) : null}
+          {messages
+            .filter((m, i) => !inline || i !== 0 || m.role !== "user")
+            .map((m, i) => (
+              <AgentMessage
+                key={m.id}
+                message={m}
+                onSelect={onSelectPlant}
+                compact={inline && i === 0}
+              />
             ))}
-            {waiting ? (
-              <Shimmer className="text-sm">Agenten går igenom datan och söker källor…</Shimmer>
-            ) : null}
-            {error ? (
-              <Box warn className="my-0 text-sm">
-                {error.message || "Agenten kunde inte svara just nu."}{" "}
-                <button
-                  type="button"
-                  className="cursor-pointer font-semibold text-primary underline"
-                  onClick={() => {
-                    clearError();
-                    void regenerate();
-                  }}
-                >
-                  Försök igen
-                </button>
-              </Box>
-            ) : null}
-          </ConversationContent>
-          <ConversationScrollButton />
-        </Conversation>
+          {waiting ? (
+            <Shimmer className="text-sm">Agenten går igenom datan och söker källor…</Shimmer>
+          ) : null}
+          {error ? (
+            <Box warn className="my-0 text-sm">
+              {error.message || "Agenten kunde inte svara just nu."}{" "}
+              <button
+                type="button"
+                className="cursor-pointer font-semibold text-primary underline"
+                onClick={() => {
+                  clearError();
+                  void regenerate();
+                }}
+              >
+                Försök igen
+              </button>
+            </Box>
+          ) : null}
+        </ConversationContent>
+        <ConversationScrollButton />
+      </Conversation>
 
-        <div className="border-t border-border p-3">
+      <div className={inline ? "border-t border-border pt-3" : "border-t border-border p-3"}>
+        {inline ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!question.trim() || busy) return;
+              submit({ text: question });
+              setQuestion("");
+            }}
+            className="flex items-center gap-2 rounded-xl border border-input bg-background p-2 focus-within:ring-2 focus-within:ring-ring/40"
+          >
+            <input
+              aria-label="Fråga agenten om platsen"
+              placeholder="Fråga om platsen…"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              className="min-w-0 flex-1 bg-transparent px-1 text-sm outline-hidden"
+            />
+            <button
+              type={busy ? "button" : "submit"}
+              aria-label={busy ? "Stoppa" : "Skicka"}
+              disabled={!busy && !question.trim()}
+              onClick={busy ? () => void stop() : undefined}
+              className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-primary text-primary-foreground disabled:cursor-default disabled:opacity-40"
+            >
+              {busy ? <Square className="size-3.5" /> : <ArrowUp className="size-4" />}
+            </button>
+          </form>
+        ) : (
           <PromptInput onSubmit={submit}>
-            <PromptInputTextarea autoFocus placeholder="Fråga agenten om platsen…" />
+            <PromptInputTextarea
+              autoFocus={!inline}
+              aria-label="Fråga agenten om platsen"
+              placeholder="Fråga agenten om platsen…"
+              className={inline ? "min-h-10 text-sm" : undefined}
+            />
             <PromptInputFooter className="justify-end">
               <PromptInputSubmit status={status} onStop={() => void stop()} />
             </PromptInputFooter>
           </PromptInput>
-          <p className="mt-1.5 text-[11px] text-muted-foreground">
-            Analysen sparas i den här webbläsaren. Modellens tal är inte fältverifierade.
-          </p>
-        </div>
-      </SheetContent>
+        )}
+        <p className="mt-1.5 text-[11px] text-muted-foreground">
+          AI-genererat · ej fältverifierat. Sparas i den här webbläsaren.
+        </p>
+      </div>
+    </>
+  );
+  if (inline) return content;
+  return (
+    <Sheet open onOpenChange={(open) => (open ? undefined : onClose())}>
+      <SheetContent className="flex w-full flex-col gap-0 p-0 sm:max-w-xl">{content}</SheetContent>
     </Sheet>
   );
 }

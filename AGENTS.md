@@ -55,4 +55,5 @@ Common findings:
 - Leaflet is imported dynamically inside an effect in `MapView.tsx`. Why: it touches `window` at import and the page is server-rendered.
 - The wider analysis ("Bredare analys (AI)") is `src/routes/api/analyze.ts`: one Gateway `streamResponse` call with the hosted `web_search` tool and a strict JSON schema, streamed to the browser as NDJSON progress lines and one final run. The server builds the dossier itself in `src/lib/hydro/analysis.server.ts`; `enforceSources` in `src/lib/hydro/analysis.ts` is the only place that decides which findings may be called web sources. Why: half-valid answers and uncited web claims must never reach the screen.
 - The team's system prompt lives once, in `plantRules` in `agent-prompt.server.ts`, shared by the chat agent and the wider analysis. Why: the two must not drift apart.
+- CandidatePanel is the AI-first landing view and embeds AgentPanel using the same per-plant Chat instance; DetailPanel stays in a screening sheet. Why: follow-ups keep their context without duplicating model calls or screening logic.
 

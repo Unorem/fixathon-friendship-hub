@@ -11,10 +11,18 @@ import { f } from "@/lib/hydro/format";
 import { activePlants, expectedSites, isExcluded, klass, pk, ranked } from "@/lib/hydro/model";
 import { payloadSchema, type Plant } from "@/lib/hydro/types";
 import { cn } from "@/lib/utils";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
 import { AgentPanel, type AgentSession } from "./AgentPanel";
 import { AnalysisDrawer } from "./AnalysisDrawer";
 import { AgentMark } from "./bits";
+import { CandidatePanel } from "./CandidatePanel";
 import { loadChat, savedChatKeys } from "./chat-store";
 import { Controls, Legend } from "./Controls";
 import { DetailPanel } from "./DetailPanel";
@@ -95,6 +103,8 @@ export function HydroApp() {
   const [planOpen, setPlanOpen] = useState(false);
   const [analysisOpen, setAnalysisOpen] = useState(false);
   const [session, setSession] = useState<AgentSession | null>(null);
+  const [candidateSession, setCandidateSession] = useState<AgentSession | null>(null);
+  const [screeningOpen, setScreeningOpen] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
   const chats = useRef(new Map<string, Chat<UIMessage>>());
   const latestSettings = useRef(settings);
@@ -182,34 +192,63 @@ export function HydroApp() {
     setTarget({ kind: "point", lat: p.lat, lon: p.lon });
   };
 
+  const createSession = useCallback(
+    async (scope: AgentScope, plant?: Plant): Promise<AgentSession> => {
+      const key = scope.type === "plant" ? `plant:${scope.id}` : "shortlist";
+      let chat = chats.current.get(key);
+      if (!chat) {
+        chat = new Chat<UIMessage>({
+          id: key,
+          messages: await loadChat(key),
+          transport: new DefaultChatTransport({
+            api: "/api/agent",
+            body: () => ({ scope, settings: rankSettings(latestSettings.current) }),
+          }),
+        });
+        chats.current.set(key, chat);
+      }
+      const first = plant
+        ? "Ge en mycket kort sammanfattning av den här platsen, högst 60 ord. Skriv en kort bedömning, viktigaste osäkerheten och nästa mätning. Följ reglerna om källor och märkning. Inga långa avsnitt eller tabeller."
+        : "Analysera undersökningslistan.";
+      const result: AgentSession = {
+        key,
+        chat,
+        title: plant ? plant.n : "Undersökningslistan",
+        subtitle: plant
+          ? `${plant.id} · ${plant.c} · scenario ×${latestSettings.current.k}`
+          : `${latestSettings.current.country || "Hela Europa"} · scenario ×${latestSettings.current.k}`,
+        suggestions: plant
+          ? [first, "Vem äger verket och vilka tillstånd gäller?", "Hur ser grannverken ut?"]
+          : [first, "Vilka tre verk bör mätas först?"],
+      };
+      if (chat.messages.length === 0) void chat.sendMessage({ text: first });
+      return result;
+    },
+    [],
+  );
+
   const openAgent = async (scope: AgentScope, plant?: Plant) => {
-    const key = scope.type === "plant" ? `plant:${scope.id}` : "shortlist";
-    let chat = chats.current.get(key);
-    if (!chat) {
-      chat = new Chat<UIMessage>({
-        id: key,
-        messages: await loadChat(key),
-        transport: new DefaultChatTransport({
-          api: "/api/agent",
-          body: () => ({ scope, settings: rankSettings(latestSettings.current) }),
-        }),
-      });
-      chats.current.set(key, chat);
-    }
-    const first = plant ? "Analysera den här platsen." : "Analysera undersökningslistan.";
-    setSession({
-      key,
-      chat,
-      title: plant ? plant.n : "Undersökningslistan",
-      subtitle: plant
-        ? `${plant.id} · ${plant.c} · scenario ×${settings.k}`
-        : `${settings.country || "Hela Europa"} · scenario ×${settings.k}`,
-      suggestions: plant
-        ? [first, "Vem äger verket och vilka tillstånd gäller?", "Hur ser grannverken ut?"]
-        : [first, "Vilka tre verk bör mätas först?"],
-    });
-    if (chat.messages.length === 0) void chat.sendMessage({ text: first });
+    setSession(await createSession(scope, plant));
   };
+
+  useEffect(() => {
+    let active = true;
+    setCandidateSession(null);
+    setScreeningOpen(false);
+    const prepare = async () => {
+      if (!selected) return;
+      try {
+        const next = await createSession({ type: "plant", id: selected.id }, selected);
+        if (active) setCandidateSession(next);
+      } catch {
+        if (active) setCandidateSession(null);
+      }
+    };
+    void prepare();
+    return () => {
+      active = false;
+    };
+  }, [selected, createSession]);
 
   if (data.isError) {
     return (
@@ -301,14 +340,14 @@ export function HydroApp() {
         <aside className="flex flex-col border-l border-border bg-card shadow-[-8px_0_24px_-16px_var(--deep)] lg:overflow-auto">
           <div className="border-b border-border px-5 py-4">
             {selected && meta ? (
-              <DetailPanel
+              <CandidatePanel
                 plant={selected}
-                fdc={meta.fdc}
-                settings={settings}
-                hasSavedAnalysis={saved.includes(`plant:${selected.id}`)}
+                session={candidateSession}
+                onScreening={() => setScreeningOpen(true)}
                 onPlan={() => setPlanOpen(true)}
-                onAgent={() => void openAgent({ type: "plant", id: selected.id }, selected)}
                 onAnalysis={openAnalysis}
+                onSelectPlant={focusPlant}
+                onSaved={refreshSaved}
               />
             ) : (
               <div className="flex items-start gap-3 rounded-xl border border-dashed border-border bg-muted px-3.5 py-3 text-[13px] text-muted-foreground">
@@ -329,6 +368,34 @@ export function HydroApp() {
         </aside>
       </main>
 
+      {screeningOpen && selected && meta ? (
+        <Sheet open onOpenChange={setScreeningOpen}>
+          <SheetContent className="w-full overflow-auto sm:max-w-xl">
+            <SheetHeader className="mb-4 pr-8 text-left">
+              <SheetTitle>Screeningdata</SheetTitle>
+              <SheetDescription>Modellens underlag för {selected.n}</SheetDescription>
+            </SheetHeader>
+            <DetailPanel
+              plant={selected}
+              fdc={meta.fdc}
+              settings={settings}
+              hasSavedAnalysis={saved.includes(`plant:${selected.id}`)}
+              onPlan={() => {
+                setScreeningOpen(false);
+                setPlanOpen(true);
+              }}
+              onAgent={() => {
+                setScreeningOpen(false);
+                void openAgent({ type: "plant", id: selected.id }, selected);
+              }}
+              onAnalysis={() => {
+                setScreeningOpen(false);
+                openAnalysis();
+              }}
+            />
+          </SheetContent>
+        </Sheet>
+      ) : null}
       {planOpen && selected && meta ? (
         <FieldPlan
           plant={selected}
