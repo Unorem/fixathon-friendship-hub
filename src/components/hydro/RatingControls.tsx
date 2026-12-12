@@ -1,7 +1,12 @@
 import { useLanguage } from "./LanguageProvider";
 import { useState } from "react";
 import { BrainCircuit, Play, SlidersHorizontal, Square } from "lucide-react";
-import { RATING_NOTICE } from "@/lib/hydro/rating";
+import {
+  RATING_NOTICE,
+  RATING_TOP_DEFAULT,
+  RATING_TOP_PRESETS,
+  clampRatingLimit,
+} from "@/lib/hydro/rating";
 import type { RatingsState } from "./use-ratings";
 import { ACT_BUTTON } from "./bits";
 
@@ -21,6 +26,13 @@ export function RatingControls({
   const [confirm, setConfirm] = useState(false);
   const s = ratings.snapshot;
   const count = s ? Object.keys(s.scores).length : 0;
+  const [top, setTop] = useState<number>(RATING_TOP_DEFAULT);
+  const limit = clampRatingLimit(top, candidates);
+  const pending = s ? s.total - s.done - s.failed : 0;
+  const choose = (value: number) => {
+    setTop(value);
+    setConfirm(false);
+  };
   return (
     <section
       aria-label={t("Modell och AI")}
@@ -81,19 +93,58 @@ export function RatingControls({
       </div>
       <details className="mt-2">
         <summary className="cursor-pointer text-xs font-semibold text-primary">
-          {t("AI-bedöm alla kandidater")}
+          {t("AI-bedöm toppkandidater")}
         </summary>
         <div className="mt-2 space-y-2 text-[11px] leading-relaxed text-muted-foreground">
           <p>
-            {t("Alla ")}
-            {candidates}{" "}
             {t(
-              " kandidater i Europa, även utanför valt land. Resultat sparas gemensamt. Endast saknade betyg bedöms.",
+              "Välj hur många av modellens högst rankade kandidater AI:n ska bedöma. Färre kandidater kostar färre AI-credits.",
+            )}
+          </p>
+          <label className="block font-medium text-foreground" htmlFor="rating-top">
+            {t("Antal toppkandidater")}
+          </label>
+          <div className="flex flex-wrap items-center gap-1">
+            <input
+              id="rating-top"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={Math.max(1, candidates)}
+              value={limit}
+              onChange={(e) => choose(Number(e.target.value))}
+              className="w-16 rounded-lg border border-border bg-card px-2 py-1 text-foreground"
+            />
+            {RATING_TOP_PRESETS.filter((n) => n < candidates).map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={limit === n}
+                onClick={() => choose(n)}
+                className={`rounded-lg border px-2 py-1 font-medium ${limit === n ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground"}`}
+              >
+                {n}
+              </button>
+            ))}
+            <button
+              type="button"
+              aria-pressed={limit === candidates}
+              onClick={() => choose(candidates)}
+              className={`rounded-lg border px-2 py-1 font-medium ${limit === candidates ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground"}`}
+            >
+              {t("Alla")}
+            </button>
+          </div>
+          <p>
+            {t("Topp ")}
+            {limit} {t(" av ")} {candidates}{" "}
+            {t(
+              " kandidater i Europa enligt modellens rangordning, även utanför valt land. Resultat sparas gemensamt. Endast saknade betyg bedöms.",
             )}
           </p>
           <p>
             {t("GPT-6 Astra · upp till 3 webbsökningar per kandidat. Uppskattning: cirka")}{" "}
-            {Math.ceil(candidates * 0.348)}{" "}
+            {Math.ceil(limit * 0.348)}{" "}
             {t(
               " AI-credits för text, vid 1 200 in- och 1 500 ut-token per kandidat. Sökavgifter kan tillkomma; verklig kostnad kan bli högre.",
             )}
@@ -130,7 +181,10 @@ export function RatingControls({
                   checked={confirm}
                   onChange={(e) => setConfirm(e.target.checked)}
                 />
-                {t("Jag godkänner att alla saknade AI-betyg körs och kan kosta AI-credits.")}
+                <span>
+                  {t("Jag godkänner att saknade AI-betyg för topp ")}
+                  {limit} {t(" kandidater körs och kan kosta AI-credits.")}
+                </span>
               </label>
             </>
           ) : null}
@@ -141,14 +195,14 @@ export function RatingControls({
               !confirm ||
               !password ||
               ratings.running ||
-              s.status === "complete" ||
+              (s.status === "complete" && limit <= s.total) ||
               Boolean(s.reason?.startsWith("Åtkomst nekad") || s.reason?.startsWith("AI:n avböjde"))
             }
-            onClick={() => ratings.start(password, s?.status === "paused")}
+            onClick={() => ratings.start(password, s?.status === "paused", limit)}
             className={`${ACT_BUTTON} w-full justify-center disabled:cursor-not-allowed disabled:opacity-50`}
           >
             <Play className="size-3.5" />
-            {s?.total ? t("Fortsätt AI-bedömningen") : t("Starta AI-bedömningen")}
+            {pending > 0 ? t("Fortsätt AI-bedömningen") : t("Starta AI-bedömningen")}
           </button>
           {ratings.running ? (
             <button type="button" onClick={ratings.stop} className={ACT_BUTTON}>

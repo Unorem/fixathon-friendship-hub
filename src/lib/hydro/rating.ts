@@ -4,6 +4,13 @@ import { z } from "zod";
 export const RATING_VERSION = "survey-v1-d2321b6393fa-astra";
 export const RATING_BATCH = 3;
 export const RATING_SEARCHES = 3;
+export const RATING_TOP_DEFAULT = 25;
+export const RATING_TOP_PRESETS = [10, 25, 50, 100] as const;
+/** How many of the model's top candidates one run may assess: at least 1, never more than exist. */
+export function clampRatingLimit(value: number, candidates: number): number {
+  if (!Number.isFinite(value)) return Math.min(RATING_TOP_DEFAULT, Math.max(1, candidates));
+  return Math.min(Math.max(1, candidates), Math.max(1, Math.floor(value)));
+}
 export const RATING_NOTICE =
   "AI-betyg är en ej verifierad bedömning, inte en sannolikhet. Modellens P ändras inte.";
 

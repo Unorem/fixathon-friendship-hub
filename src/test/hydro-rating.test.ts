@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import raw from "@/data/plants.json?raw";
-import { blendRating, verifiedRating, type RatingResult } from "@/lib/hydro/rating";
-import { candidateRatings, modelRatings, ranked, score } from "@/lib/hydro/model";
+import {
+  blendRating,
+  clampRatingLimit,
+  verifiedRating,
+  type RatingResult,
+} from "@/lib/hydro/rating";
+import { candidateRatings, modelRatings, ranked, ratingPool, score } from "@/lib/hydro/model";
 import { payloadSchema } from "@/lib/hydro/types";
 
 const p = payloadSchema.parse(JSON.parse(raw)).plants.find((x) => x.id === "H470");
@@ -54,6 +59,23 @@ describe("user-controlled model / AI rating", () => {
       candidateRatings([a, b], s).get("B"),
     );
     expect(ranked([a, b], { ...s, country: "NO" }).map((x) => x.id)).toEqual(["B"]);
+  });
+});
+
+describe("AI assessment of the model's top X", () => {
+  const c = { ...a, id: "C", p2: 0.05 };
+  const excluded = { ...a, id: "X", p5: 0.01 };
+  it("queues only the X best candidates in the model's order", () => {
+    expect(ratingPool([c, b, excluded, a], 2).map((x) => x.id)).toEqual(["A", "B"]);
+  });
+  it("without a limit, or with a larger one, every candidate is queued", () => {
+    expect(ratingPool([c, b, excluded, a]).map((x) => x.id)).toEqual(["A", "B", "C"]);
+    expect(ratingPool([c, b, excluded, a], 50)).toHaveLength(3);
+  });
+  it("keeps the chosen number between 1 and the number of candidates", () => {
+    expect(clampRatingLimit(0, 756)).toBe(1);
+    expect(clampRatingLimit(40, 756)).toBe(40);
+    expect(clampRatingLimit(5000, 756)).toBe(756);
   });
 });
 

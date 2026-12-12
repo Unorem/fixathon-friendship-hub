@@ -389,5 +389,14 @@
   "w-full overflow-auto sm:max-w-xl": "w-full overflow-auto sm:max-w-xl",
   "list-disc space-y-1 pl-4.5 leading-relaxed": "list-disc space-y-1 pl-4.5 leading-relaxed",
   "ml-1 inline size-3": "ml-1 inline size-3",
-  "w-full accent-ember": "w-full accent-ember"
+  "w-full accent-ember": "w-full accent-ember",
+  "AI-bedöm toppkandidater": "AI-assess top candidates",
+  "Välj hur många av modellens högst rankade kandidater AI:n ska bedöma. Färre kandidater kostar färre AI-credits.": "Choose how many of the model's highest-ranked candidates the AI should assess. Fewer candidates use fewer AI credits.",
+  "Antal toppkandidater": "Number of top candidates",
+  "Alla": "All",
+  "Topp ": "Top ",
+  " av ": " of ",
+  " kandidater i Europa enligt modellens rangordning, även utanför valt land. Resultat sparas gemensamt. Endast saknade betyg bedöms.": " candidates in Europe by the model's ranking, including outside the selected country. Results are shared. Only missing scores are assessed.",
+  "Jag godkänner att saknade AI-betyg för topp ": "I agree to run missing AI assessments for the top ",
+  " kandidater körs och kan kosta AI-credits.": " candidates, which may use AI credits."
 }

@@ -134,3 +134,13 @@ export function distanceKm(a: Plant, b: Plant): number {
     Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
   return 6371 * 2 * Math.asin(Math.sqrt(h));
 }
+
+/** The AI rating queue: the model's own top candidates at default settings, optionally only the first `limit`. */
+export function ratingPool(all: ReadonlyArray<Plant>, limit?: number): Plant[] {
+  const settings = { k: 2 as const, ice: true, iceFreePct: 60 };
+  const pool = all
+    .filter((p) => !isExcluded(p))
+    .toSorted((a, b) => score(b, settings) - score(a, settings));
+  if (limit === undefined || !Number.isFinite(limit)) return pool;
+  return pool.slice(0, Math.max(1, Math.floor(limit)));
+}

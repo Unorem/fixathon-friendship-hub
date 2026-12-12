@@ -24,15 +24,15 @@ export function useRatings(candidateCount: number) {
   const stopRequested = useRef(false);
   const flight = useRef(false);
 
-  async function start(password: string, resume = false) {
+  async function start(password: string, resume = false, limit = candidateCount) {
     if (flight.current || !query.data?.configured) return;
     flight.current = true;
     stopRequested.current = false;
     setRunning(true);
     setError(null);
     let action = resume ? "resume" : "start";
-    // Whole candidate set, a hard iteration budget, no per-item fan-out or page-view inference.
-    const maxBatches = Math.ceil(candidateCount / RATING_BATCH) + 1;
+    // The chosen top X, a hard iteration budget, no per-item fan-out or page-view inference.
+    const maxBatches = Math.ceil(Math.min(limit, candidateCount) / RATING_BATCH) + 1;
     try {
       for (let step = 0; step < maxBatches && !stopRequested.current; step++) {
         const before = queryClient.getQueryData(KEY);
@@ -40,7 +40,7 @@ export function useRatings(candidateCount: number) {
         const response = await fetch("/api/ratings", {
           method: "POST",
           headers: { "content-type": "application/json", "x-hydro-team-password": password },
-          body: JSON.stringify({ action }),
+          body: JSON.stringify(action === "start" ? { action, limit } : { action }),
         });
         if (!response.ok || !response.body)
           throw new Error(

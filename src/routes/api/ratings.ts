@@ -2,7 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import type { RatingEvent } from "@/lib/hydro/rating";
 
-const bodySchema = z.object({ action: z.enum(["start", "continue", "resume"]) });
+const bodySchema = z.object({
+  action: z.enum(["start", "continue", "resume"]),
+  limit: z.number().int().min(1).max(100_000).optional(),
+});
 
 async function checkPassword(request: Request): Promise<Response | null> {
   const expected = process.env["HYDRO_RATING_PASSWORD"];
@@ -57,7 +60,7 @@ export const Route = createFileRoute("/api/ratings")({
               controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
             try {
               const { processRatingBatch } = await import("@/lib/hydro/rating-jobs.server");
-              await processRatingBatch(parsed.data.action, send);
+              await processRatingBatch(parsed.data.action, send, parsed.data.limit);
               send({ type: "done" });
             } catch (error) {
               console.error(

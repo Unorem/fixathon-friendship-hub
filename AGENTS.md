@@ -62,3 +62,4 @@ Common findings:
 - Rating job progress is private by default (`is_public = false`); only the password-verified start handler explicitly publishes new shared jobs. Why: public status must not expose unrelated or future private jobs.
 - `LanguageProvider` owns the URL language, static translations and number formatting; chat keys and analysis cache keys separate languages. Why: switching language must not reuse or silently translate a previous AI answer.
 - The first plant chat step exposes only required web search; wider analysis and rating calls also require search. Why: allowing the tool is not proof that research happened.
+- Starting the rating queue with a limit makes it exactly the model's top X (`ratingPool` in `model.ts`): unstarted items beyond it are deleted, finished ones kept, and a completed job reopens. Why: the team caps AI spending by choosing X.

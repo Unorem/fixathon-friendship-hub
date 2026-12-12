@@ -1,13 +1,14 @@
 import type { RatingEvent } from "./rating";
 import { RATING_VERSION } from "./rating";
 import { getScreening } from "./data.server";
-import { isExcluded, score } from "./model";
+import { ratingPool } from "./model";
 import { ratingFailure, researchRating } from "./rating-engine.server";
 
 /** Caller authentication happens in the route, before this privileged helper is imported. */
 export async function processRatingBatch(
   action: "start" | "continue" | "resume",
   send: (event: RatingEvent) => void,
+  limit?: number,
 ) {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   if (action === "start") {
@@ -15,13 +16,15 @@ export async function processRatingBatch(
       .from("hydro_rating_jobs")
       .upsert({ version: RATING_VERSION, is_public: true }, { onConflict: "version", ignoreDuplicates: true });
     if (job.error) throw new Error("Kön kunde inte skapas.");
-    const pool = getScreening()
-      .payload.plants.filter((p) => !isExcluded(p))
-      .toSorted(
-        (a, b) =>
-          score(b, { k: 2, ice: true, iceFreePct: 60 }) -
-          score(a, { k: 2, ice: true, iceFreePct: 60 }),
-      );
+    const pool = ratingPool(getScreening().payload.plants, limit);
+    // The queue is exactly the model's top X: unstarted items beyond it are dropped, finished ones kept.
+    const trimmed = await db
+      .from("hydro_rating_items")
+      .delete()
+      .eq("version", RATING_VERSION)
+      .eq("state", "pending")
+      .gte("position", pool.length);
+    if (trimmed.error) throw new Error("Kön kunde inte begränsas till toppkandidaterna.");
     for (let offset = 0; offset < pool.length; offset += 200) {
       const rows = pool
         .slice(offset, offset + 200)
@@ -31,6 +34,13 @@ export async function processRatingBatch(
         .upsert(rows, { onConflict: "version,plant_id", ignoreDuplicates: true });
       if (queued.error) throw new Error("Alla kandidater kunde inte läggas i kön.");
     }
+    // A finished run reopens when a larger top X added candidates; an empty claim closes it again.
+    const reopened = await db
+      .from("hydro_rating_jobs")
+      .update({ status: "ready" })
+      .eq("version", RATING_VERSION)
+      .eq("status", "complete");
+    if (reopened.error) throw new Error("Kön kunde inte öppnas igen.");
   }
   const token = crypto.randomUUID();
   const { data: claimed, error: claimError } = await db.rpc("claim_hydro_ratings", {
