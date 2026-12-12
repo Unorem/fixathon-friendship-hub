@@ -90,7 +90,7 @@ function PlantRows({ output, onSelect }: { output: unknown; onSelect: (id: strin
               className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-2 py-1 text-left hover:bg-secondary"
             >
               <span className="truncate">
-                {p.name} <span className="text-muted-foreground">{p.country}</span>
+                {t(p.name)} <span className="text-muted-foreground">{p.country}</span>
               </span>
               <span className="text-muted-foreground">
                 {p.distance_km != null ? t("{{0}} km · ", [f(p.distance_km, 1)]) : ""}

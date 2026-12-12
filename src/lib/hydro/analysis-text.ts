@@ -15,7 +15,7 @@ function findings(items: Finding[]) {
 export function englishAnalysisText(run: AnalysisRun): string {
   const r = run.result;
   return [
-    `Broader analysis (AI): ${run.plantName} (${run.plantId})`,
+    `Broader analysis (AI): ${t(run.plantName)} (${run.plantId})`,
     `${run.createdAt.slice(0, 16).replace("T", " ")} UTC · ${run.model} · ${run.searches} web searches`,
     ...(run.searches === 0 ? [t(NO_SEARCH)] : []),
     t(NOTICE),

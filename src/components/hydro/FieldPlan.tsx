@@ -56,10 +56,10 @@ export function FieldPlan({
         </div>
         <DialogTitle className="font-display text-xl">
           {t("Fältplan: ")}
-          {p.n} ({p.c})
+          {t(p.n)} ({p.c})
         </DialogTitle>
         <DialogDescription>
-          {p.id} · {p.t} · {f(p.mw)}{" "}
+          {p.id} · {p.t} · {f(p.mw, 3)}{" "}
           {t(" MW · genererad ur modelltal med en fast mall, ska granskas av en hydrograf")}
         </DialogDescription>
 

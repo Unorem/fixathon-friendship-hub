@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Anton's bug sweep: descriptive plant labels translated throughout UI, map, AI lookup rows, failure labels, copied text and CSV; original dossiers/JSON and settled AI results preserved. Fixed negative cost estimates, repeated known-site IDs and rounded-away small capacities. Both languages, 33 country filters, scenario/advanced controls, chats/reload, sheets, CSV/JSON/copy, print styles and 653×495/390×800 screens checked; 43 tests and lint pass. No paid AI runs or native print-dialog/Safari checks.
+
 - [x] Hydro-Screen website rebuilt from the uploaded project (map, ranking, detail, field plan, CSV)
 - [x] AI agent that analyses a plant or the shortlist, one chat per location
 - [x] Agent analyses saved in the browser

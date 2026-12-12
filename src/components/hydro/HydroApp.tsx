@@ -182,7 +182,7 @@ export function HydroApp() {
           lon: p.lon,
           cls,
           radius: cls === "unsuitable" ? 3 : 4 + Math.min(Math.sqrt(p.e * 40), 9),
-          title: `${p.n} (${p.c})`,
+          title: `${t(p.n)} (${p.c})`,
           sub: `${cls === "unsuitable" ? t("Utesluten") : `P ${f(pk(p, k) * 100)} %`} · Q50 ${f(p.q50)} m³/s`,
         };
       });
@@ -249,7 +249,7 @@ export function HydroApp() {
       const result: AgentSession = {
         key,
         chat,
-        title: plant ? plant.n : t("Undersökningslistan"),
+        title: plant ? t(plant.n) : t("Undersökningslistan"),
         subtitle: plant
           ? `${plant.id} · ${plant.c} · scenario ×${latestSettings.current.k}`
           : `${latestSettings.current.country || t("Hela Europa")} · scenario ×${latestSettings.current.k}`,
@@ -430,7 +430,7 @@ export function HydroApp() {
               <SheetTitle>{t("Screeningdata")}</SheetTitle>
               <SheetDescription>
                 {t("Modellens underlag för ")}
-                {selected.n}
+                {t(selected.n)}
               </SheetDescription>
             </SheetHeader>
             <DetailPanel

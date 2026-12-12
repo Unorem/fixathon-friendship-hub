@@ -40,7 +40,7 @@ export function CandidatePanel({
       <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-primary uppercase">
         <AgentMark className="size-5" /> {t(" AI-sammanfattning")}
       </div>
-      <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">{plant.n}</h2>
+      <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">{t(plant.n)}</h2>
       <p className="mt-1 text-xs text-muted-foreground">
         {plant.id} · {plant.c} {t(" · scenario i screeninginställningarna")}
       </p>

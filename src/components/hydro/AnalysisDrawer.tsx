@@ -30,7 +30,9 @@ function downloadJson(run: AnalysisRun) {
   const a = document.createElement("a");
   a.href = url;
   a.download = `bredare-analys-${run.plantId}.json`;
+  document.body.appendChild(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
@@ -65,7 +67,7 @@ export function AnalysisDrawer({
             <div className="min-w-0">
               <SheetTitle className="truncate font-display text-base">
                 {t("Bredare analys (AI): ")}
-                {plant.n}
+                {t(plant.n)}
               </SheetTitle>
               <SheetDescription className="truncate text-xs">
                 {t("Det som inte syns i talen men bör kontrolleras före ett fältbesök")}
@@ -98,7 +100,7 @@ export function AnalysisDrawer({
           {a.busyElsewhere ? (
             <Box className="mt-0 mb-3 text-sm">
               {t("En analys körs redan för ")}
-              {a.busyElsewhere}
+              {t(a.busyElsewhere)}
               {t(". Vänta tills den är klar.")}
             </Box>
           ) : null}

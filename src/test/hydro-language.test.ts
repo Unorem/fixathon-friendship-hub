@@ -28,4 +28,11 @@ describe("Swedish and English language choice", () => {
     expect(responseLanguage("en", true)).toContain("enum values unchanged");
     expect(responseLanguage("en")).toContain("Investigate with reservations");
   });
+  it("translates descriptive plant labels without changing real plant identities or capacity", () => {
+    expect(translate("Tyskt småverk, 70 kW", "en")).toBe("German small hydropower plant, 70 kW");
+    expect(translate("Tyskt småverk, 6468 kW", "en")).toBe("German small hydropower plant, 6468 kW");
+    expect(translate("Tyskt småverk, 70 kW", "sv")).toBe("Tyskt småverk, 70 kW");
+    expect(translate("Blybergs kraftverk", "en")).toBe("Blybergs kraftverk");
+    expect(translate("St. Pantaleon", "en")).toBe("St. Pantaleon");
+  });
 });

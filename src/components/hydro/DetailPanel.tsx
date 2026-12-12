@@ -78,10 +78,10 @@ export function DetailPanel({
   return (
     <div>
       <div className="font-display text-[22px] leading-tight font-semibold tracking-tight">
-        {p.n}
+        {t(p.n)}
       </div>
       <div className="mt-0.5 text-[13px] text-muted-foreground">
-        {p.id} · {p.c} · {p.t} · {f(p.mw)} {t(" MW")}
+        {p.id} · {p.c} · {p.t} · {f(p.mw, 3)} {t(" MW")}
         {p.hd ? t(" · fallhöjd {{0}} m", [f(p.hd)]) : ""}{" "}
         <Chip kind="observation">{t("observation")}</Chip>
         <Chip kind="unknown">{t(SOURCE_LABEL[p.src] ?? "JRC")}</Chip>

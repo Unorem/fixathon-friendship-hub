@@ -61,7 +61,7 @@ export function RatingControls({
         ) : null}
         {mode === "assessment" ? s?.failures.map((failure) => (
           <p key={failure.id} role="alert" className="mt-2 text-destructive">
-            <strong>{failure.name} ({failure.id}): </strong>{t(failure.reason)}
+            <strong>{t(failure.name)} ({failure.id}): </strong>{t(failure.reason)}
           </p>
         )) : null}
       </div>

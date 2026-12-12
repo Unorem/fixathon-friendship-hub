@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { KLASS_LABEL } from "@/lib/hydro/format";
 import { expectedSites, iceFactor, isExcluded, klass, pk, ranked, score } from "@/lib/hydro/model";
 import { SCENARIOS, type Meta, type Plant } from "@/lib/hydro/types";
+import { DEFAULT_SURVEY_COST, MIN_SURVEY_COST, knownSiteIds, surveyCost } from "@/lib/hydro/side-panel-inputs";
 import { cn } from "@/lib/utils";
 
 import { ACT_BUTTON, AgentMark, Box, Chip, SectionTitle, Stat } from "./bits";
@@ -24,6 +25,7 @@ function downloadCsv(
   s: ViewSettings & { aiScores?: Readonly<Record<string, number>> },
   ratingValues: ReadonlyMap<string, number | null>,
   modelValues: ReadonlyMap<string, number>,
+  t: (text: string | undefined) => string,
 ) {
   const head =
     "rang,id,namn,land,typ,MW,scenario,P,klass,Q50_m3s,Q95_m3s,bredd_m,breddkalla,kravd_flodesfaktor,forv_GWh_per_100m2,isfaktor,isklass_kalla,nasta_matning,ai_andel_pct,modellbetyg_0_100,ai_betyg_0_100,viktat_betyg_0_100";
@@ -33,33 +35,35 @@ function downloadCsv(
       [
         i + 1,
         p.id,
-        csvCell(p.n),
+        csvCell(t(p.n)),
         p.c,
         p.t,
         p.mw ?? "",
         `x${s.k}`,
         pk(p, s.k),
-        KLASS_LABEL[klass(p, s.k)],
+        t(KLASS_LABEL[klass(p, s.k)]),
         p.q50,
         p.q95,
         p.w,
-        p.ws === "sword" ? "satellit" : "modell",
+        t(p.ws === "sword" ? "satellit" : "modell"),
         p.cr,
         p.e,
         iceFactor(p, s).toFixed(2),
-        p.isrc === "s" ? "SWORD" : "modell",
-        csvCell(p.nm),
+        p.isrc === "s" ? "SWORD" : t("modell"),
+        csvCell(t(p.nm)),
         s.aiWeight,
         modelValues.get(p.id) ?? "",
         s.aiScores?.[p.id] ?? "",
         ratingValues.get(p.id) ?? "",
       ].join(","),
     );
-  const url = URL.createObjectURL(new Blob([[head, ...rows].join("\n")], { type: "text/csv" }));
+  const url = URL.createObjectURL(new Blob([[head, ...rows].join("\n")], { type: "text/csv;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url;
   a.download = "hydro-screen-urval.csv";
+  document.body.appendChild(a);
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
@@ -130,7 +134,7 @@ export function Shortlist({
               </td>
               <td className="border-b border-border px-0.5 py-1.5 align-middle">
                 <button type="button" className="cursor-pointer text-left font-medium">
-                  {p.n} <span className="font-normal text-muted-foreground">{p.c}</span>
+                  {t(p.n)} <span className="font-normal text-muted-foreground">{p.c}</span>
                 </button>
               </td>
               <td className="border-b border-border px-0.5 py-1.5 align-middle">
@@ -174,7 +178,7 @@ export function Shortlist({
         <button
           type="button"
           className={ACT_BUTTON}
-          onClick={() => downloadCsv(list, settings, ratingValues, modelValues)}
+          onClick={() => downloadCsv(list, settings, ratingValues, modelValues, t)}
         >
           {t("Ladda ner urval (CSV)")}
         </button>
@@ -193,7 +197,7 @@ function Economics({
   meta: Meta;
 }) {
   const { t, f } = useLanguage();
-  const [cost, setCost] = useState(25000);
+  const [cost, setCost] = useState(DEFAULT_SURVEY_COST);
   const k = settings.k;
   const stats = useMemo(() => {
     const pool = plants.filter((p) => p.t !== "HPHS");
@@ -211,7 +215,7 @@ function Economics({
       })),
     };
   }, [plants, settings, k]);
-  const c = cost || 25000;
+  const c = surveyCost(cost);
   const stability = meta.tool ? Object.entries(meta.tool.stability) : [];
   return (
     <details className={SEC}>
@@ -271,10 +275,11 @@ function Economics({
       <input
         id="cost"
         type="number"
-        min={1000}
+        min={MIN_SURVEY_COST}
         step={1000}
         value={cost}
         onChange={(e) => setCost(Number(e.target.value))}
+        onBlur={() => setCost(surveyCost(cost))}
         className={FIELD}
       />
       <div className={cn(NOTE, "my-1.5")}>
@@ -312,7 +317,7 @@ function Economics({
 function KnownSites({ plants, settings }: { plants: Plant[]; settings: ViewSettings }) {
   const { t, f } = useLanguage();
   const [text, setText] = useState("H326,H361,H385,H716");
-  const ids = text.split(/[\s,;]+/).filter(Boolean);
+  const ids = knownSiteIds(text);
   const rank = useMemo(
     () => new Map(ranked(plants, { ...settings, country: "" }).map((p, i) => [p.id, i + 1])),
     [plants, settings],
@@ -341,7 +346,7 @@ function KnownSites({ plants, settings }: { plants: Plant[]; settings: ViewSetti
           return (
             <Stat
               key={id}
-              label={p ? `${id} ${p.n}` : id}
+              label={p ? `${id} ${t(p.n)}` : id}
               value={
                 p ? (
                   r ? (
