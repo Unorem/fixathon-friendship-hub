@@ -25,4 +25,7 @@ describe("requested analysis and map defaults", () => {
   it("opens with the street map selected", () => {
     expect(DEFAULT_SETTINGS.tiles).toBe(true);
   });
+  it("shows grey excluded plants by default", () => {
+    expect(DEFAULT_SETTINGS.unsuit).toBe(true);
+  });
 });

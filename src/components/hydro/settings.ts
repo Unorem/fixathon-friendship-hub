@@ -18,7 +18,7 @@ export const DEFAULT_SETTINGS: ViewSettings = {
   k: 2,
   pmin: 0.1,
   country: "",
-  unsuit: false,
+  unsuit: true,
   hphs: false,
   mastr: true,
   ice: true,
