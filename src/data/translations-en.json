@@ -344,5 +344,13 @@
   "w-full accent-ember": "w-full accent-ember",
   "Alla": "All",
   "Topp ": "Top ",
-  " av ": " of "
+  " av ": " of ",
+  "En äldre analys har dolts eftersom formatet har ändrats. Kör en ny granskning för aktuella flaggor och källor.": "An older analysis has been hidden because the format has changed. Run a new review for current flags and sources.",
+  "stoppande": "blocking",
+  "försiktighet": "caution",
+  "info": "information",
+  "Ej granskad": "Not reviewed",
+  "Kontrollera först": "Check first",
+  "Undersök därefter": "Investigate next",
+  "Modellen sorterar bort verket": "The model excludes this plant"
 }

@@ -5,10 +5,10 @@ import { translate } from "./i18n";
 const t = (text: string) => translate(text, "en");
 const bullets = (items: string[]) =>
   items.length ? items.map((s) => `- ${s}`) : ["- Nothing found"];
-function findings(items: Finding[]) {
+function findings(items: (Finding & { allvar?: string })[]) {
   return items.length
     ? items.map(
-        (x) => `- [${t(KIND_LABEL[x.typ])}${x.källa_id ? `, source ${x.källa_id}` : ""}] ${x.text}`,
+        (x) => `- [${t(KIND_LABEL[x.typ])}${x.källa_id ? `, source ${x.källa_id}` : ""}${x.allvar ? `, ${t(x.allvar)}` : ""}] ${x.text}`,
       )
     : ["- Nothing found"];
 }
@@ -20,7 +20,7 @@ export function englishAnalysisText(run: AnalysisRun): string {
     ...(run.searches === 0 ? [t(NO_SEARCH)] : []),
     t(NOTICE),
     "",
-    `DECISION: ${t(r.beslut)} (confidence: ${t(r.säkerhet)})`,
+    `Confidence: ${t(r.säkerhet)}`,
     r.motivering,
     "",
     "SUMMARY",

@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import {
   ANALYSIS_MODELS,
+  ANALYSIS_VERSION,
   MAX_SEARCHES,
   analysisSchema,
   enforceSources,
@@ -78,6 +79,7 @@ export const Route = createFileRoute("/api/analyze")({
                   input: `Dossier (JSON):\n${JSON.stringify(dossier)}`,
                   tools: [{ type: "web_search" }],
                   tool_choice: "required",
+                  include: ["web_search_call.action.sources"],
                   max_tool_calls: MAX_SEARCHES,
                   reasoning: { effort: "low" },
                   text: {
@@ -93,6 +95,8 @@ export const Route = createFileRoute("/api/analyze")({
               );
               let text = "";
               let searches = 0;
+              let complete = false;
+              const retrievedUrls = new Set<string>();
               let writing = false;
               let inputTokens = 0;
               let outputTokens = 0;
@@ -109,16 +113,20 @@ export const Route = createFileRoute("/api/analyze")({
                     const action = event.item.action;
                     if (action?.type === "search") {
                       searches += 1;
+                      for (const source of action.sources ?? []) retrievedUrls.add(source.url);
                       send({ type: "progress", text: `Söker: ${action.query ?? "webben"}` });
                     } else if (action?.type === "open_page" && action.url) {
+                      retrievedUrls.add(action.url);
                       send({ type: "progress", text: `Läser: ${action.url}` });
                     }
                   }
                 } else if (event.type === "response.completed") {
+                  complete = true;
                   inputTokens = event.response.usage?.input_tokens ?? 0;
                   outputTokens = event.response.usage?.output_tokens ?? 0;
                 }
               }
+              if (!complete) throw new Error("Ofullständigt svar.");
               // A half-written or off-shape answer is never shown.
               let json: unknown = null;
               try {
@@ -137,6 +145,7 @@ export const Route = createFileRoute("/api/analyze")({
                 send({
                   type: "result",
                   run: {
+                    schemaVersion: ANALYSIS_VERSION,
                     language,
                     runId: crypto.randomUUID(),
                     plantId: plant.id,
@@ -151,7 +160,7 @@ export const Route = createFileRoute("/api/analyze")({
                     outputTokens,
                     credits: runCredits(tier, inputTokens, outputTokens),
                     dossier,
-                    result: enforceSources(result.data, searches),
+                    result: enforceSources(result.data, searches, retrievedUrls),
                   },
                 });
               }

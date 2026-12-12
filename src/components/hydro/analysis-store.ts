@@ -2,18 +2,39 @@ import { z } from "zod";
 
 import { runSchema, type AnalysisRun } from "@/lib/hydro/analysis";
 
-const KEY = "hydro-screen-analysis-v1";
+export const ANALYSIS_STORAGE_KEY = "hydro-screen-analysis-v2";
+const OLD_KEY = "hydro-screen-analysis-v1";
 const KEEP_PER_PLANT = 5;
-const storeSchema = z.record(z.string(), z.array(runSchema));
+const rawStoreSchema = z.record(z.string(), z.array(z.unknown()));
 
-function readAll(): Record<string, AnalysisRun[]> {
+function readStore(key: string): Record<string, unknown[]> {
   if (typeof window === "undefined") return {};
   try {
-    const parsed = storeSchema.safeParse(JSON.parse(window.localStorage.getItem(KEY) ?? "{}"));
+    const parsed = rawStoreSchema.safeParse(JSON.parse(window.localStorage.getItem(key) ?? "{}"));
     return parsed.success ? parsed.data : {};
   } catch {
     return {};
   }
+}
+
+function readAll(): Record<string, AnalysisRun[]> {
+  return Object.fromEntries(Object.entries(readStore(ANALYSIS_STORAGE_KEY)).map(([id, rows]) => [
+    id, rows.flatMap((row) => {
+      const parsed = runSchema.safeParse(row);
+      return parsed.success ? [parsed.data] : [];
+    }),
+  ]));
+}
+
+/** Legacy data is retained, never silently reused or deleted. */
+export function hasOldAnalysis(plantId: string, language: "sv" | "en"): boolean {
+  return [...(readStore(OLD_KEY)[plantId] ?? []), ...(readStore(ANALYSIS_STORAGE_KEY)[plantId] ?? [])]
+    .some((row) => {
+      if (runSchema.safeParse(row).success) return false;
+      if (typeof row !== "object" || row === null) return false;
+      const lang = "language" in row ? row.language : "sv";
+      return lang === language;
+    });
 }
 
 /** Earlier runs of the wider analysis for one plant, newest first, kept in this browser. */
@@ -31,7 +52,7 @@ export function saveRun(run: AnalysisRun): AnalysisRun[] {
   const otherLanguages = previous.filter((r) => r.language !== run.language);
   all[run.plantId] = [...runs, ...otherLanguages];
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(all));
+    window.localStorage.setItem(ANALYSIS_STORAGE_KEY, JSON.stringify(all));
   } catch {
     // Storage full or blocked: the run still shows, it just is not kept.
   }

@@ -26,7 +26,9 @@ export const NOTICE =
   "AI-genererad bild. Granska källorna. Ersätter inte fältmätning eller expertbedömning.";
 export const NO_SEARCH = "Ingen webbsökning utfördes";
 
-export const DECISIONS = ["Undersök först", "Undersök med förbehåll", "Avvakta", "Avstå"] as const;
+export const ANALYSIS_VERSION = "source-flags-v2";
+export const SEVERITIES = ["stoppande", "försiktighet", "info"] as const;
+export const OLD_ANALYSIS_NOTICE = "En äldre analys har dolts eftersom formatet har ändrats. Kör en ny granskning för aktuella flaggor och källor.";
 export const CONFIDENCES = ["låg", "medel", "hög"] as const;
 export const KINDS = ["webbkälla", "dossier", "AI-slutsats"] as const;
 
@@ -47,11 +49,10 @@ const sourceSchema = z.object({
 });
 
 export const analysisSchema = z.object({
-  beslut: z.enum(DECISIONS),
   säkerhet: z.enum(CONFIDENCES),
   motivering: z.string(),
   sammanfattning: z.string(),
-  röda_flaggor: z.array(findingSchema),
+  röda_flaggor: z.array(findingSchema.extend({ allvar: z.enum(SEVERITIES) })),
   möjligheter: z.array(findingSchema),
   saknas_i_datan: z.array(z.string()),
   kontrollista_före_fältbesök: z.array(z.string()),
@@ -61,8 +62,11 @@ export const analysisSchema = z.object({
 
 export type Analysis = z.infer<typeof analysisSchema>;
 export type Finding = z.infer<typeof findingSchema>;
+export type RedFlag = Analysis["röda_flaggor"][number];
+export type AnalysisSource = Analysis["källor"][number];
 
 export const runSchema = z.object({
+  schemaVersion: z.literal(ANALYSIS_VERSION),
   language: z.enum(["sv", "en"]).default("sv"),
   runId: z.string(),
   plantId: z.string(),
@@ -90,7 +94,7 @@ export const analyzeEventSchema = z.union([
 
 export type AnalyzeEvent = z.infer<typeof analyzeEventSchema>;
 
-function isWebUrl(url: string): boolean {
+export function isWebUrl(url: string): boolean {
   try {
     const u = new URL(url);
     return u.protocol === "https:" || u.protocol === "http:";
@@ -103,10 +107,10 @@ function isWebUrl(url: string): boolean {
  * Enforces the source rule on the model's answer: a source needs a real web address and a search
  * must have run, and a finding may only be called a web source when it points at such a source.
  */
-export function enforceSources(result: Analysis, searches: number): Analysis {
-  const källor = searches > 0 ? result.källor.filter((k) => isWebUrl(k.url)) : [];
+export function enforceSources(result: Analysis, searches: number, retrievedUrls: ReadonlySet<string>): Analysis {
+  const källor = searches > 0 ? result.källor.filter((k) => isWebUrl(k.url) && retrievedUrls.has(k.url)) : [];
   const ids = new Set(källor.map((k) => k.id));
-  const fix = (list: Finding[]): Finding[] =>
+  const fix = <T extends Finding>(list: T[]): T[] =>
     list.map((x) => {
       const cited = x.källa_id != null && ids.has(x.källa_id);
       if (x.typ === "webbkälla" && !cited) return { ...x, typ: "AI-slutsats", källa_id: null };
@@ -145,14 +149,14 @@ export function runToText(run: AnalysisRun): string {
     ...(run.searches === 0 ? [NO_SEARCH] : []),
     NOTICE,
     "",
-    `BESLUT: ${r.beslut} (säkerhet: ${r.säkerhet})`,
+    `Säkerhet: ${r.säkerhet}`,
     r.motivering,
     "",
     "SAMMANFATTNING",
     r.sammanfattning,
     "",
     "RÖDA FLAGGOR",
-    ...(r.röda_flaggor.length ? r.röda_flaggor.map(finding) : ["- Inget hittat"]),
+    ...(r.röda_flaggor.length ? r.röda_flaggor.map((x) => `${finding(x)} [${x.allvar}]`) : ["- Inget hittat"]),
     "",
     "MÖJLIGHETER",
     ...(r.möjligheter.length ? r.möjligheter.map(finding) : ["- Inget hittat"]),

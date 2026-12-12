@@ -1,6 +1,6 @@
 import { PLANT_RESEARCH, plantRules } from "./agent-prompt.server";
 import { describePlant, runTool } from "./agent-tools.server";
-import { CONFIDENCES, DECISIONS, KINDS, MAX_SEARCHES } from "./analysis";
+import { CONFIDENCES, SEVERITIES, KINDS, MAX_SEARCHES } from "./analysis";
 import { getScreening } from "./data.server";
 import { f } from "./format";
 import { iceFactor, neededFlow } from "./model";
@@ -48,7 +48,10 @@ export function analysisInstructions(today: string): string {
     plantRules("Output only the requested JSON."),
     PLANT_RESEARCH.replace("Use at most 8 searches.", `Use at most ${MAX_SEARCHES} searches.`),
     `How to fill the JSON, all text in Swedish:
-- beslut: whether a survey is worth doing now. Never "lämplig".
+- Never decide a survey status or priority. Code alone computes the status; you only provide findings and sources.
+- röda_flaggor: allvar is "stoppande" ONLY for a fact explicitly stated on a page retrieved in THIS run: the plant is decommissioned or closed; a permit is refused or revoked; activity is legally prohibited at a protected site; or the plant does not exist at the given coordinates. Cite that page as typ "webbkälla" with källa_id. Everything else that is a concern is "försiktighet"; neutral context is "info".
+- Never flag or judge depth, velocity, river width or any other physical criterion. Those belong exclusively to the model and field survey.
+- "Inget hittat" is not a flag, not an opportunity and not good news. Put missing evidence in saknas_i_datan.
 - motivering: one sentence. sammanfattning: at most 5 sentences.
 - röda_flaggor and möjligheter: each has typ "dossier" (from the dossier), "webbkälla" (from a source in källor; set källa_id to its id) or "AI-slutsats" (your own inference, with the reasoning in the text). källa_id is null unless the point rests on a source.
 - If a researched dimension gave nothing, add "Inget hittat: <dimension>" to saknas_i_datan. Never invent.
@@ -73,11 +76,10 @@ const finding = {
 export const ANALYSIS_JSON_SCHEMA = {
   type: "object",
   properties: {
-    beslut: { type: "string", enum: [...DECISIONS] },
     säkerhet: { type: "string", enum: [...CONFIDENCES] },
     motivering: { type: "string" },
     sammanfattning: { type: "string" },
-    röda_flaggor: { type: "array", items: finding },
+    röda_flaggor: { type: "array", items: { ...finding, properties: { ...finding.properties, allvar: { type: "string", enum: [...SEVERITIES] } }, required: [...finding.required, "allvar"] } },
     möjligheter: { type: "array", items: finding },
     saknas_i_datan: strings,
     kontrollista_före_fältbesök: strings,
@@ -101,7 +103,6 @@ export const ANALYSIS_JSON_SCHEMA = {
     },
   },
   required: [
-    "beslut",
     "säkerhet",
     "motivering",
     "sammanfattning",

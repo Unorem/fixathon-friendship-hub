@@ -29,5 +29,5 @@
 - [x] UI-only cleanup: three KPI chips, clear map, compact selection card; desktop and narrow layouts verified
 
 - [x] Stage 1: remove numeric AI scoring, blending, old queue UI/API and score-only tests; verify model-only ranking, chat and wider analysis.
-- [ ] Stage 2: source-backed flag severity, deterministic survey status and versioned analysis cache; held for the requested stage boundary.
+- [x] Stage 2: source-backed flag severity, deterministic survey status and versioned analysis cache; 41 tests, lint/typecheck and Swedish/English cache/reload/export checks pass. No paid AI calls.
 - [ ] Stage 3: status badges/reasons and confirmed standard top-25 review; held for the requested stage boundary.

@@ -11,7 +11,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { ANALYSIS_MODELS, runToText, type AnalysisRun } from "@/lib/hydro/analysis";
+import { ANALYSIS_MODELS, OLD_ANALYSIS_NOTICE, runToText, type AnalysisRun } from "@/lib/hydro/analysis";
 
 import type { Plant } from "@/lib/hydro/types";
 
@@ -77,6 +77,7 @@ export function AnalysisDrawer({
         </SheetHeader>
 
         <div className="min-h-0 flex-1 overflow-auto p-4">
+          {a.hiddenOldAnalysis ? <Box warn className="my-0 mb-3 text-sm">{t(OLD_ANALYSIS_NOTICE)}</Box> : null}
           {a.running ? (
             <div className="mb-3 rounded-xl border border-tint-border bg-tint px-3.5 py-3 text-[13px]">
               <ul className="space-y-0.5 text-muted-foreground">
@@ -161,7 +162,7 @@ export function AnalysisDrawer({
                   >
                     {a.runs.map((r) => (
                       <option key={r.runId} value={r.runId}>
-                        {when(r.createdAt, language)} · {r.model} · {t(r.result.beslut)}
+                        {when(r.createdAt, language)} · {r.model}
                       </option>
                     ))}
                   </select>

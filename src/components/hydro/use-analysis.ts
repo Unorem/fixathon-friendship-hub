@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { analyzeEventSchema, type AnalysisRun, type AnalysisTier } from "@/lib/hydro/analysis";
+import { ANALYSIS_VERSION, analyzeEventSchema, type AnalysisRun, type AnalysisTier } from "@/lib/hydro/analysis";
 import type { Plant, RankSettings } from "@/lib/hydro/types";
 import type { Language } from "@/lib/hydro/i18n";
 
-import { loadRuns, saveRun } from "./analysis-store";
+import { hasOldAnalysis, loadRuns, saveRun } from "./analysis-store";
 
 const FAILED = "Analysen kunde inte genomföras. Inget resultat sparades. Försök igen.";
 
@@ -16,6 +16,7 @@ function cacheKeyOf(
   language: Language,
 ): string {
   return [
+    ANALYSIS_VERSION,
     plantId,
     `k${s.k}`,
     `ice${Number(s.ice)}`,
@@ -28,6 +29,7 @@ function cacheKeyOf(
 
 export type PlantAnalysis = {
   runs: AnalysisRun[];
+  hiddenOldAnalysis: boolean;
   shown: AnalysisRun | null;
   running: boolean;
   /** Another plant's run is still in flight; only one runs at a time. */
@@ -50,6 +52,7 @@ export function usePlantAnalysis(
 ): PlantAnalysis {
   const plantId = plant?.id ?? null;
   const [runs, setRuns] = useState<AnalysisRun[]>([]);
+  const [hiddenOldAnalysis, setHiddenOldAnalysis] = useState(false);
   const [shownId, setShownId] = useState<string | null>(null);
   const [flight, setFlight] = useState<{ plantId: string; name: string } | null>(null);
   const [progress, setProgress] = useState<string[]>([]);
@@ -62,6 +65,7 @@ export function usePlantAnalysis(
   useEffect(() => {
     current.current = `${plantId ?? ""}|${language}`;
     const saved = plantId ? loadRuns(plantId).filter((r) => r.language === language) : [];
+    setHiddenOldAnalysis(plantId ? hasOldAnalysis(plantId, language) : false);
     setRuns(saved);
     setShownId(saved[0]?.runId ?? null);
     setError(null);
@@ -149,6 +153,7 @@ export function usePlantAnalysis(
 
   return {
     runs,
+    hiddenOldAnalysis,
     shown: runs.find((r) => r.runId === shownId) ?? null,
     running: flight != null && flight.plantId === plantId,
     busyElsewhere: flight && flight.plantId !== plantId ? flight.name : null,

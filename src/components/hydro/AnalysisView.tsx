@@ -8,17 +8,11 @@ import {
   NO_SEARCH,
   type AnalysisRun,
   type Finding,
+  type RedFlag,
 } from "@/lib/hydro/analysis";
 import { cn } from "@/lib/utils";
 
 import { Box, Chip } from "./bits";
-
-const DECISION_CLS: Record<AnalysisRun["result"]["beslut"], string> = {
-  "Undersök först": "bg-success",
-  "Undersök med förbehåll": "bg-warning",
-  Avvakta: "bg-neutral",
-  Avstå: "bg-destructive",
-};
 
 const KIND_CHIP = {
   dossier: "observation",
@@ -38,7 +32,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Findings({ items, run }: { items: Finding[]; run: AnalysisRun }) {
+function Findings({ items, run }: { items: (Finding | RedFlag)[]; run: AnalysisRun }) {
   const { t } = useLanguage();
   if (items.length === 0) return <p className="text-muted-foreground">{t("Inget hittat.")}</p>;
   return (
@@ -48,6 +42,7 @@ function Findings({ items, run }: { items: Finding[]; run: AnalysisRun }) {
         return (
           <li key={x.text} className="leading-relaxed">
             {x.text}
+            {"allvar" in x ? <span className="ml-1 rounded bg-muted px-1.5 py-0.5 text-xs font-semibold">{t(x.allvar)}</span> : null}
             <Chip kind={KIND_CHIP[x.typ]}>{t(KIND_LABEL[x.typ])}</Chip>
             {source ? (
               <a
@@ -91,10 +86,9 @@ export function AnalysisView({ run, className }: { run: AnalysisRun; className?:
         </Box>
       ) : null}
       <div
-        className={cn("rounded-xl px-3.5 py-3 text-on-status shadow-sm", DECISION_CLS[r.beslut])}
+        className="rounded-xl border border-border bg-muted px-3.5 py-3"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <b className="font-display text-base">{t(r.beslut)}</b>
           <span className="text-[12.5px]">
             {t("Säkerhet: ")}
             {t(r.säkerhet)}

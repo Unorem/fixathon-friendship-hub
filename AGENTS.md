@@ -67,3 +67,7 @@ Common findings:
 - SelectionCard composes scenario, filter and ice controls; only its collapse preference uses sessionStorage. Why: selection preferences must not introduce AI ranking.
 
 - Only the screening model determines list order; AI reviews never contribute numeric scores, weights or sorting branches. Why: research context must not override model ranking.
+
+- `status.ts` alone computes survey status from model class and source-checked flags; blocking requires a matching HTTP(S) web source. Why: model output must never directly set status or reorder plants.
+- Analysis runs carry `ANALYSIS_VERSION` and use a versioned browser cache; legacy data stays untouched and is disclosed as hidden. Why: old decision-schema results cannot be reused as current reviews.
+- Wider analysis accepts source URLs only when returned or opened by web search in that same completed response. Why: a plausible URL alone is not evidence of retrieval.
