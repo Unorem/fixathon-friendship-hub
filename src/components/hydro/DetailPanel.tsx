@@ -19,11 +19,14 @@ import {
 import { ConcentrationChart } from "./ConcentrationChart";
 import { FdcChart, fdcShare } from "./FdcChart";
 import type { ViewSettings } from "./settings";
+import { BASELINE_NOTICE, LOCAL_CHECK_REASON, LOCAL_NEXT_MEASUREMENT } from "@/lib/hydro/screening-evidence";
+import { ScreeningEvidence } from "./ScreeningEvidence";
 
 const VERDICT = {
   promising: { label: "Prioriterad kandidat: undersök först", cls: "bg-success" },
   uncertain: { label: "Kandidat: kan inte uteslutas", cls: "bg-warning" },
   unsuitable: { label: "Utesluten av screeningen", cls: "bg-neutral" },
+  check: { label: "Komplettera underlag", cls: "bg-warning" },
 };
 
 export function IceText({ plant }: { plant: Plant }) {
@@ -97,10 +100,9 @@ export function DetailPanel({
         <div>
           <b className="font-display text-[15px]">{t(VERDICT[cls].label)}</b>
           <small className="mt-0.5 block text-[12.5px] leading-snug opacity-95">
-            {cls === "unsuitable"
+            {cls === "check" ? t(LOCAL_CHECK_REASON) : cls === "unsuitable"
               ? t(
-                  "Även om fåran pressade ihop flödet 5× når siffrorna inte kriterierna (P {{0}} %).",
-                  [f(p.p5 * 100)],
+                  "Pumpkraftverk ligger utanför denna screening.",
                 )
               : t(
                   "Chans att flöde och geometri passar kriterierna (scenario ×{{0}}). Inte verifierat.",
@@ -108,13 +110,14 @@ export function DetailPanel({
                 )}
           </small>
         </div>
-        {cls === "unsuitable" ? null : (
+        {cls === "unsuitable" || cls === "check" ? null : (
           <div className="tabular font-display text-3xl leading-none font-bold">
             {f(prob * 100)}
             <span className="text-base font-semibold"> %</span>
           </div>
         )}
       </div>
+      <ScreeningEvidence plant={p} />
 
       <button type="button" onClick={onAgent} className={cn(CTA_BUTTON, "mb-2")}>
         <AgentMark className="size-5" inverted />
@@ -122,7 +125,7 @@ export function DetailPanel({
       </button>
 
       <Check
-        color={p.pf >= 0.8 ? "g" : p.pf >= 0.3 ? "a" : "r"}
+        color={cls === "check" ? "x" : p.pf >= 0.8 ? "g" : p.pf >= 0.3 ? "a" : "r"}
         title={t("Tillräckligt med vatten?")}
       >
         {t("Medianflöde ")}
@@ -132,7 +135,7 @@ export function DetailPanel({
         {f(p.q95)} {t(" m³/s")} <Chip kind="model">{t("modell")}</Chip>
       </Check>
       <Check
-        color={prob >= 0.5 ? "g" : prob >= 0.15 ? "a" : "r"}
+        color={cls === "check" ? "x" : prob >= 0.5 ? "g" : prob >= 0.15 ? "a" : "r"}
         title={t("Koncentrerar fåran flödet tillräckligt?")}
       >
         {t("Flodbredd ")}
@@ -233,7 +236,8 @@ export function DetailPanel({
       </div>
 
       <SectionTitle className="mt-3">{t("Nästa mätning")}</SectionTitle>
-      <Box>{t(p.nm)}</Box>
+      <Box>{t(cls === "check" ? LOCAL_NEXT_MEASUREMENT : p.nm)}</Box>
+      <p className="my-2 text-xs text-muted-foreground">{t(BASELINE_NOTICE)} · p2 {f(p.p2 * 100, 1)} % · p5 {f(p.p5 * 100, 1)} %</p>
       <div className="flex flex-wrap gap-1.5">
         <button type="button" onClick={onPlan} className={ACT_BUTTON}>
           <ClipboardList className="size-3.5" />

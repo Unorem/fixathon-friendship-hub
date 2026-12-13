@@ -93,6 +93,7 @@
   --color-on-status: var(--on-status);
   --color-map-promising: var(--map-promising);
   --color-map-uncertain: var(--map-uncertain);
+  --color-map-check: var(--map-check);
   --color-map-excluded: var(--map-excluded);
   --shadow-panel: var(--shadow-panel);
   --color-ember: var(--ember);
@@ -143,6 +144,7 @@
   /* Same hues as the dots drawn on the map canvas (MapView.tsx). */
   --map-promising: oklch(0.616 0.145 156);
   --map-uncertain: oklch(0.77 0.16 68);
+  --map-check: oklch(0.86 0.075 82);
   --map-excluded: oklch(0.83 0.018 75);
   --map-land: oklch(0.968 0.022 86);
   --map-border: oklch(0.83 0.035 72);

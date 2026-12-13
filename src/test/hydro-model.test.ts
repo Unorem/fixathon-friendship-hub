@@ -71,8 +71,8 @@ describe("screening rules", () => {
     expect(klass(plant({ p2: 0.49 }), 2)).toBe("uncertain");
   });
 
-  it("rules a plant out only if it fails even at 5x concentration, or is pumped storage", () => {
-    expect(klass(plant({ p5: 0.04 }), 2)).toBe("unsuitable");
+  it("requires local evidence below the old 5x cutoff and keeps pumped storage out of scope", () => {
+    expect(klass(plant({ p5: 0.04 }), 2)).toBe("check");
     expect(klass(plant({ p5: 0.05, p2: 0.01 }), 2)).toBe("uncertain");
     expect(klass(plant({ t: "HPHS" }), 2)).toBe("unsuitable");
   });

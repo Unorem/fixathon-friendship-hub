@@ -44,7 +44,7 @@ export function IntroGuide({ step, onMove, onClose }: { step: number; onMove: (d
     </div>
     <div aria-live="polite" aria-atomic="true">
       <h2 className="mt-2 font-display text-lg font-semibold">{t(TITLES[step])}</h2>
-      {step === 0 ? <p className="mt-2 text-[13px] leading-relaxed">{t("Grön: prioriterad kandidat i modellen (minst 50 % vid ×2). Gul: kandidat, lägre modellsannolikhet. Grå: utesluten av screeningen. Färgerna bekräftar inte djup eller hastighet.")}</p> : step === 1 ? <div className="mt-2 space-y-1.5 text-[13px]">
+      {step === 0 ? <p className="mt-2 text-[13px] leading-relaxed">{t("Grön: prioriterad modellkandidat (minst 50 % vid ×2). Gul: modellkandidat. Ljusgul: komplettera lokala underlag, inte ett tekniskt avslag. Grå: pumpkraft utanför screeningen. Dokumenterat turbintest är en separat markering. Färgerna verifierar inte djup eller hastighet.")}</p> : step === 1 ? <div className="mt-2 space-y-1.5 text-[13px]">
         <p><Chip kind="observation">{t("observation")}</Chip> {t("Registrerat läge och kapacitet.")}</p>
         <p><Chip kind="model">{t("modell")}</Chip> {t("Beräknat flöde och sannolikhet, inte fältmätningar.")}</p>
         <p><Chip kind="assumption">{t("antagande")}</Chip> {t("Koncentration ×2 behöver kontrolleras på plats.")}</p>

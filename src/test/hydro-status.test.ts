@@ -36,4 +36,9 @@ describe("deterministic survey status", () => {
   it("informational flags and AI prose do not override status", () => {
     expect(computeStatus("uncertain", { ...base, motivering: "Avstå", röda_flaggor: [{ ...flag, allvar: "info" }] }).status).toBe("Undersök därefter");
   });
+  it("keeps incomplete local evidence unresolved but honours a sourced blocking obstacle", () => {
+    expect(computeStatus("check", base).status).toBe("Kontrollera först");
+    expect(computeStatus("check", { ...base, röda_flaggor: [flag] })).toEqual({ status: "Avstå", reasons: [{ text: flag.text, source }] });
+    expect(computeStatus("check", { ...base, röda_flaggor: [{ ...flag, källa_id: null }] }).status).toBe("Kontrollera först");
+  });
 });

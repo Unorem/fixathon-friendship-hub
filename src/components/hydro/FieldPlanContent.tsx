@@ -1,3 +1,4 @@
+import { ScreeningEvidence } from "./ScreeningEvidence";
 import { useLanguage } from "./LanguageProvider";
 import { KLASS_LABEL } from "@/lib/hydro/format";
 import { iceFactor, iceFreeShare, klass, neededFlow, pk } from "@/lib/hydro/model";
@@ -16,6 +17,7 @@ export function FieldPlanContent({ plant: p, fdc, settings }: { plant: Plant; fd
   const ia = iceFactor(p, settings);
   return (
 <div>
+      <ScreeningEvidence plant={p} />
       <h3 className={H3}>{t("Varför det här verket")}</h3>
       <p>
         {t("Screeningens bedömning: ")}

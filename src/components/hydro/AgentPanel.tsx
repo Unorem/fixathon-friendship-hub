@@ -61,7 +61,7 @@ const rowsSchema = z.object({
       id: z.string(),
       name: z.string(),
       country: z.string(),
-      verdict: z.enum(["promising", "uncertain", "unsuitable"]),
+      verdict: z.enum(["promising", "uncertain", "check", "unsuitable"]),
       probability_pct: z.number(),
       median_flow_m3s: z.number(),
       distance_km: z.number().optional(),
@@ -94,8 +94,8 @@ function PlantRows({ output, onSelect }: { output: unknown; onSelect: (id: strin
               </span>
               <span className="text-muted-foreground">
                 {p.distance_km != null ? t("{{0}} km · ", [f(p.distance_km, 1)]) : ""}
-                {p.verdict === "unsuitable"
-                  ? t(KLASS_LABEL.unsuitable)
+                {p.verdict === "unsuitable" || p.verdict === "check"
+                  ? t(KLASS_LABEL[p.verdict])
                   : t("P {{0}} %", [f(p.probability_pct)])}{" "}
                 {t("· Q50 ")}
                 {f(p.median_flow_m3s)}

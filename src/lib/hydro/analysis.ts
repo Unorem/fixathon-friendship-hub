@@ -26,7 +26,7 @@ export const NOTICE =
   "AI-genererad bild. Granska källorna. Ersätter inte fältmätning eller expertbedömning.";
 export const NO_SEARCH = "Ingen webbsökning utfördes";
 
-export const ANALYSIS_VERSION = "source-flags-v2";
+export const ANALYSIS_VERSION = "source-flags-tailrace-v3";
 export const SEVERITIES = ["stoppande", "försiktighet", "info"] as const;
 export const OLD_ANALYSIS_NOTICE = "En äldre analys har dolts eftersom formatet har ändrats. Kör en ny granskning för aktuella flaggor och källor.";
 export const CONFIDENCES = ["låg", "medel", "hög"] as const;

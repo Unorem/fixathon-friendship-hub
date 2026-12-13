@@ -29,6 +29,7 @@ export const EUROPE: MapTarget = { kind: "bounds", south: 35, west: -11, north: 
 const FILL_TOKEN: Record<Klass, string> = {
   promising: "--map-promising",
   uncertain: "--map-uncertain",
+  check: "--map-check",
   unsuitable: "--map-excluded",
 };
 
@@ -174,6 +175,7 @@ export function MapView({
     const fill: Record<Klass, string> = {
       promising: css.getPropertyValue(FILL_TOKEN.promising).trim(),
       uncertain: css.getPropertyValue(FILL_TOKEN.uncertain).trim(),
+      check: css.getPropertyValue(FILL_TOKEN.check).trim(),
       unsuitable: css.getPropertyValue(FILL_TOKEN.unsuitable).trim(),
     };
     const stroke = css.getPropertyValue("--map-stroke").trim();

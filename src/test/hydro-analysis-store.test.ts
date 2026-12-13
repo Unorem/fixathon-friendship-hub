@@ -22,6 +22,15 @@ describe("versioned analysis cache", () => {
     expect(loadRuns("A")).toEqual([run]);
     expect(hasOldAnalysis("A", "sv")).toBe(true);
   });
+  it("preserves previous-interpretation data even after saving a new review", () => {
+    const stored = JSON.stringify({ A: [{ ...run, schemaVersion: "source-flags-v2" }] });
+    localStorage.setItem("hydro-screen-analysis-v2", stored);
+    expect(loadRuns("A")).toEqual([]);
+    expect(hasOldAnalysis("A", "sv")).toBe(true);
+    saveRun(run);
+    expect(localStorage.getItem("hydro-screen-analysis-v2")).toBe(stored);
+    expect(loadRuns("A")).toEqual([run]);
+  });
   it("rejects runs without the current explicit version", () => {
     expect(runSchema.safeParse({ ...run, schemaVersion: undefined }).success).toBe(false);
     expect(runSchema.safeParse(legacy).success).toBe(false);

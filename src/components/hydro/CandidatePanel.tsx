@@ -7,12 +7,14 @@ import type { Plant, RankSettings } from "@/lib/hydro/types";
 import { AgentPanel, type AgentSession } from "./AgentPanel";
 import { ReviewStatus } from "./ReviewStatus";
 import { ACT_BUTTON, AgentMark } from "./bits";
+import { ScreeningEvidence } from "./ScreeningEvidence";
 
 /** The concise AI-first landing view; screening remains a separate, unchanged view. */
 export function CandidatePanel({
   plant,
   settings,
   session,
+  screeningOnly = false,
   onScreening,
   onPlan,
   onAnalysis,
@@ -22,6 +24,7 @@ export function CandidatePanel({
   plant: Plant;
   settings: RankSettings;
   session: AgentSession | null;
+  screeningOnly?: boolean;
   onScreening: () => void;
   onPlan: () => void;
   onAnalysis: () => void;
@@ -32,14 +35,15 @@ export function CandidatePanel({
   return (
     <section aria-label={t("Kandidatens AI-sammanfattning")}>
       <div className="flex items-center gap-2 text-[11px] font-semibold tracking-wider text-primary uppercase">
-        <AgentMark className="size-5" /> {t(" AI-sammanfattning")}
+        <AgentMark className="size-5" /> {t(screeningOnly ? "Komplettera underlag" : " AI-sammanfattning")}
       </div>
       <h2 className="mt-2 font-display text-2xl font-semibold tracking-tight">{t(plant.n)}</h2>
       <p className="mt-1 text-xs text-muted-foreground">
         {plant.id} · {plant.c} {t(" · scenario i screeninginställningarna")}
       </p>
       <ReviewStatus plant={plant} settings={settings} />
-      {session ? (
+      <ScreeningEvidence plant={plant} />
+      {screeningOnly ? <p className="mt-2 text-xs text-muted-foreground">{t("Referensfallet öppnas utan AI-anrop. Använd screeningdata och fältplan för nästa kontroll.")}</p> : session ? (
         <AgentPanel
           key={session.key}
           session={session}

@@ -48,3 +48,10 @@
 - [ ] Step 4 access/profile scope: private results with no extra profiles used provisionally; waits on answers to the two open questions.
 - [ ] Publish survey additions: waits on explicit request.
 - [x] Anton: stop additional small-screen checks; finish remaining package checks on desktop only.
+
+## Svartåfors correction
+- [x] Source-check local imagery, test evidence and flow data: operator/test sources and georeferenced municipal 2023 orthophotos inspected; no measured channel dimensions or verified local SMHI discharge series asserted. Research saved in .lovable/research/svartafors-2026-12-13.md.
+- [x] Deterministic local-data checks and documented reference evidence across map, detail, status, agent, guide and exports. Sweden: 0 green, 60 yellow, 129 local-evidence checks, 2 pumped-storage exclusions; old numeric pool/top-25/probabilities retained. New review storage preserves earlier data untouched.
+- [x] 92 tests and lint pass; fresh automatic typecheck OK. Swedish/English desktop checks verify reference sources/status, local selector, zero AI requests, field-plan criteria, real CSV/package downloads and identical numeric order/top-25 against baseline.
+- [ ] General hydraulic recalibration: waits on exact test position, bathymetry/rotor clearance, hourly canal flow and rotor-velocity/power telemetry. Open imagery and qualitative test reports are insufficient; no arbitrary threshold changes made.
+- [ ] Publish Svartåfors correction: waits on explicit request.

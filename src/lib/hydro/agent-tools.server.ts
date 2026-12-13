@@ -1,3 +1,5 @@
+import { BASELINE_NOTICE, LOCAL_NEXT_MEASUREMENT, referenceEvidence, SCREENING_VERSION } from "./screening-evidence";
+import { needsLocalCheck } from "./model";
 import { z } from "zod";
 
 import { getScreening } from "./data.server";
@@ -74,8 +76,11 @@ export function describePlant(p: Plant, s: RankSettings) {
       probability_pct: round(pk(p, s.k) * 100, 1),
       rank_in_europe: ranks.get(p.id) ?? null,
       ranking_score: round(score(p, s), 4),
-      next_measurement: p.nm,
+      next_measurement: needsLocalCheck(p) ? LOCAL_NEXT_MEASUREMENT : p.nm,
+      interpretation_version: SCREENING_VERSION,
+      baseline_notice: BASELINE_NOTICE,
     },
+    documented_test: referenceEvidence(p) ?? null,
     modelled_flow: {
       median_q50_m3s: p.q50,
       q50_p10_m3s: p.q10,

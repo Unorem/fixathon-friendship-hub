@@ -2,7 +2,8 @@ import { z } from "zod";
 
 import { runSchema, type AnalysisRun } from "@/lib/hydro/analysis";
 
-export const ANALYSIS_STORAGE_KEY = "hydro-screen-analysis-v2";
+export const ANALYSIS_STORAGE_KEY = "hydro-screen-analysis-v3";
+const PREVIOUS_KEY = "hydro-screen-analysis-v2";
 const OLD_KEY = "hydro-screen-analysis-v1";
 const KEEP_PER_PLANT = 5;
 const rawStoreSchema = z.record(z.string(), z.array(z.unknown()));
@@ -28,7 +29,7 @@ function readAll(): Record<string, AnalysisRun[]> {
 
 /** Legacy data is retained, never silently reused or deleted. */
 export function hasOldAnalysis(plantId: string, language: "sv" | "en"): boolean {
-  return [...(readStore(OLD_KEY)[plantId] ?? []), ...(readStore(ANALYSIS_STORAGE_KEY)[plantId] ?? [])]
+  return [...(readStore(OLD_KEY)[plantId] ?? []), ...(readStore(PREVIOUS_KEY)[plantId] ?? []), ...(readStore(ANALYSIS_STORAGE_KEY)[plantId] ?? [])]
     .some((row) => {
       if (runSchema.safeParse(row).success) return false;
       if (typeof row !== "object" || row === null) return false;

@@ -30,19 +30,30 @@ export function iceFactor(p: Plant, s: Pick<RankSettings, "ice" | "iceFreePct">)
   return p.ip[0] + (p.ip[1] * (1 + x)) / 2 + p.ip[2] * x;
 }
 
-/** A plant is ruled out only if it fails even when the channel squeezes the flow 5x. */
-export function isExcluded(p: Plant): boolean {
+/** Baseline numerical pool: do not invent new probabilities from a documented test. */
+export function modelExcluded(p: Plant): boolean {
   return p.t === "HPHS" || p.p5 < 0.05;
+}
+
+/** Low reach-model probability is not evidence of a physically impossible tailrace. */
+export function needsLocalCheck(p: Plant): boolean {
+  return p.t !== "HPHS" && p.p5 < 0.05;
+}
+
+/** Pumped storage remains outside this screening's scope. */
+export function isExcluded(p: Plant): boolean {
+  return p.t === "HPHS";
 }
 
 export function klass(p: Plant, k: Scenario): Klass {
   if (isExcluded(p)) return "unsuitable";
+  if (needsLocalCheck(p)) return "check";
   return pk(p, k) >= 0.5 ? "promising" : "uncertain";
 }
 
 /** Ranking score: probability x energy if a site exists x data quality x ice factor. */
 export function score(p: Plant, s: Pick<RankSettings, "k" | "ice" | "iceFreePct">): number {
-  if (isExcluded(p)) return 0;
+  if (modelExcluded(p)) return 0;
   return pk(p, s.k) * p.ep * p.dq * iceFactor(p, s);
 }
 

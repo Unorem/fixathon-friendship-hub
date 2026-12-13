@@ -9,6 +9,7 @@ export function f(v: number | null | undefined, digits = 0): string {
 export const KLASS_LABEL: Record<Klass, string> = {
   promising: "Prioriterad kandidat",
   uncertain: "Kandidat",
+  check: "Komplettera underlag",
   unsuitable: "Utesluten",
 };
 

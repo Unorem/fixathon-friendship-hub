@@ -1,3 +1,4 @@
+import { BASELINE_NOTICE, SCREENING_VERSION } from "./screening-evidence";
 import { PLANT_RESEARCH, plantRules } from "./agent-prompt.server";
 import { describePlant, runTool } from "./agent-tools.server";
 import { CONFIDENCES, SEVERITIES, KINDS, MAX_SEARCHES } from "./analysis";
@@ -33,6 +34,7 @@ export function buildDossier(p: Plant, s: RankSettings) {
     },
     field_plan: fieldPlanText(p, s),
     nearest_screened_plants: runTool("nearby_plants", { id: p.id, radius_km: 30 }, s),
+    screening_interpretation: { version: SCREENING_VERSION, notice: BASELINE_NOTICE },
     screening_method: getScreening().payload.meta.method,
   };
 }

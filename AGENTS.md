@@ -67,6 +67,7 @@ Common findings:
 - The first plant chat step exposes only required web search; wider analysis also requires search. Why: allowing the tool is not proof that research happened.
 - SelectionCard composes scenario, filter and ice controls; only its collapse preference uses sessionStorage. Why: selection preferences must not introduce AI ranking.
 
+- `check` needs local evidence; `modelExcluded` retains the numeric pool. Why: tests cannot calibrate P.
 - Only the screening model determines list order; AI reviews never contribute numeric scores, weights or sorting branches. Why: research context must not override model ranking.
 
 - `status.ts` alone computes survey status from model class and source-checked flags; blocking requires a matching HTTP(S) web source. Why: model output must never directly set status or reorder plants.
@@ -78,7 +79,7 @@ Common findings:
 - UI enforces ×2; chart uses `neededFlow(p,1)/p.q50` and source whiskers. Why: display only.
 - `survey-planner.ts` compares cumulative p2 on the active model-ranked pool with flow-order and random baselines, at a fixed survey cost. Why: identical pools and explicit assumptions avoid misleading comparisons.
 - `survey-package.ts` consumes the active model order and shares its current-cache check with ReviewStatus; FieldPlanContent is reused verbatim in both print paths. Why: exports must not rerank, spend AI credits or change survey criteria.
-- IntroGuide is non-modal in the sidebar and stores only dismissal after hydration; target outlines never select plants. Why: keep the map usable without triggering AI.
+- IntroGuide saves dismissal after hydration; outlines never select plants. Why: no AI.
 
-- Field comparison uses owner RLS, authenticated calls and confirmed evidence; never reranks. Why: separate observations from model.
-- FieldSessionProvider owns the auth listener; queries key by user and clear on sign-out. Why: private data.
+- Field comparison uses owner RLS and confirmed evidence, never reranks. Why: separate observations.
+- FieldSessionProvider owns auth; user queries clear on sign-out. Why: privacy.

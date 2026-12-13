@@ -35,7 +35,7 @@ export function ConcentrationChart({ plant }: { plant: Plant }) {
         return <g key={value}><line x1={x} x2={x} y1={28} y2={31} className="stroke-border" /><text x={x} y={39} textAnchor="middle" className="fill-muted-foreground text-[9px]">×{value}</text></g>;
       })}
     </svg> : null}
-    <p className="mt-1">{chart?.aboveFive ? t("Behöver mer än ×5. Osannolikt.") : description}</p>
+    <p className="mt-1">{chart?.aboveFive ? t("Äldre modellen behöver mer än ×5. Lokal turbinposition måste kontrolleras.") : description}</p>
     {chart?.outsideAxis ? <p className="text-[11px]">{t("Markeringen ligger utanför axeln ×1–×6: ×{{0}}.", [f(chart.median, 1)])}</p> : null}
     <p className="mt-1 text-[11px] text-muted-foreground">{t("Hur mycket flödet verkligen koncentreras är okänt. Mät kanalbredden vid utloppet.")} <Chip kind="assumption">{t("antagande")}</Chip></p>
   </div>;

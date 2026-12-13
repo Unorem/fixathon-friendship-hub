@@ -1,3 +1,5 @@
+import { BASELINE_NOTICE, LOCAL_NEXT_MEASUREMENT, referenceEvidence } from "./screening-evidence";
+import { needsLocalCheck } from "./model";
 import { ANALYSIS_MODELS, ANALYSIS_VERSION, isWebUrl, type AnalysisRun } from "./analysis";
 import { iceClass, KLASS_LABEL, SOURCE_LABEL } from "./format";
 import { translate, type Language } from "./i18n";
@@ -32,7 +34,7 @@ function csvCell(value: string | number | null): string {
 
 export function surveyPackageCsv(rows: SurveyPackageRow[], language: Language, date: string): string {
   const t = (text: string | undefined) => translate(text, language);
-  const headers = ["Rang", "Id", "Namn", "Land", "Modellklass", "Granskningsstatus", "p2 (modell)", "Koncentrationsbehov (modell)", "Isklass", "Iskälla", "Nästa mätning", "Analys", "Analysflaggor", "Källadresser", "Statusorsaker", "Latitud (observation)", "Longitud (observation)", "Datum", "Datakälla", "Koncentration ×2 (antagande)"];
+  const headers = ["Rang", "Id", "Namn", "Land", "Modellklass", "Granskningsstatus", "p2 (modell)", "Koncentrationsbehov (modell)", "Isklass", "Iskälla", "Nästa mätning", "Analys", "Analysflaggor", "Källadresser", "Statusorsaker", "Latitud (observation)", "Longitud (observation)", "Datum", "Datakälla", "Koncentration ×2 (antagande)", "Modellversion och begränsning", "Dokumenterat turbintest", "Referenskällor"];
   const records = rows.map((row) => {
     const { plant: p, analysis, status } = row;
     const sources = analysis?.result.källor.filter((source) => isWebUrl(source.url)) ?? [];
@@ -40,7 +42,7 @@ export function surveyPackageCsv(rows: SurveyPackageRow[], language: Language, d
       const source = flag.typ === "webbkälla" ? sources.find((s) => s.id === flag.källa_id) : undefined;
       return `${t(flag.allvar)}: ${t(flag.text)} (${t(flag.typ)})${source ? ` — ${source.url}` : ""}`;
     }).join("\n") ?? t("Ingen aktuell granskning för detta underlag");
-    return [row.rank, p.id, t(p.n), p.c, t(KLASS_LABEL[row.modelClass]), t(status.status), p.p2, row.concentration, p.ip ? iceClass(p.ip) : t("saknas"), p.ip ? (p.isrc === "s" ? "SWORD" : t("modell ur position, ej kontrollerad")) : t("saknas"), t(p.nm), analysis ? t("Aktuell sparad analys") : t("Ingen aktuell granskning för detta underlag"), flags, sources.map((source) => source.url).join("\n"), status.reasons.map((reason) => `${t(reason.text)}${reason.source ? ` — ${reason.source.url}` : ""}`).join("\n"), p.lat, p.lon, date, t(SOURCE_LABEL[p.src] ?? p.src), 2];
+    return [row.rank, p.id, t(p.n), p.c, t(KLASS_LABEL[row.modelClass]), t(status.status), p.p2, row.concentration, p.ip ? iceClass(p.ip) : t("saknas"), p.ip ? (p.isrc === "s" ? "SWORD" : t("modell ur position, ej kontrollerad")) : t("saknas"), t(needsLocalCheck(p) ? LOCAL_NEXT_MEASUREMENT : p.nm), analysis ? t("Aktuell sparad analys") : t("Ingen aktuell granskning för detta underlag"), flags, sources.map((source) => source.url).join("\n"), status.reasons.map((reason) => `${t(reason.text)}${reason.source ? ` — ${reason.source.url}` : ""}`).join("\n"), p.lat, p.lon, date, t(SOURCE_LABEL[p.src] ?? p.src), 2, t(BASELINE_NOTICE), referenceEvidence(p) ? t("Dokumenterat turbintest") : "", referenceEvidence(p)?.sources.map((source) => source.url).join("\n") ?? ""];
   });
   return "\uFEFF" + [headers.map((h) => csvCell(t(h))).join(","), ...records.map((record) => record.map(csvCell).join(","))].join("\r\n");
 }

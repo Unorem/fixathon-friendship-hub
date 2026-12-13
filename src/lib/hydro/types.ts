@@ -89,7 +89,7 @@ export type Payload = z.infer<typeof payloadSchema>;
 export const SCENARIOS = [1, 2, 3, 5] as const;
 export type Scenario = (typeof SCENARIOS)[number];
 
-export type Klass = "promising" | "uncertain" | "unsuitable";
+export type Klass = "promising" | "uncertain" | "check" | "unsuitable";
 
 /** The choices that change the ranking. The agent gets the same ones, so it sees the same list. */
 export const rankSettingsSchema = z.object({

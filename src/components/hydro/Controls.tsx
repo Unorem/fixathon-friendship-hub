@@ -114,10 +114,11 @@ export function Controls({
 const LEGEND = [
   { color: "bg-map-promising", label: "Prioriterad kandidat", title: "P ≥ 50 % i valt scenario" },
   { color: "bg-map-uncertain", label: "Kandidat", title: "Ej utesluten, lägre P" },
+  { color: "bg-map-check", label: "Komplettera underlag", title: "Låg flodsträckesannolikhet, lokal turbinposition ej verifierad" },
   {
     color: "bg-map-excluded",
     label: "Utesluten",
-    title: "Klarar inte kriterierna ens om flödet pressas ihop ×5",
+    title: "Pumpkraftverk ligger utanför denna screening.",
   },
 ];
 

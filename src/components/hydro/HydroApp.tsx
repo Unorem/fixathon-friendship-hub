@@ -14,6 +14,7 @@ import {
   activePlants,
   expectedSites,
   isExcluded,
+  needsLocalCheck,
   klass,
   pk,
   ranked,
@@ -48,6 +49,8 @@ import { IntroGuide, useIntroGuide } from "./IntroGuide";
 import { INTRO_STEPS } from "@/lib/hydro/intro-guide";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { LanguageSelector } from "./LanguageProvider";
+import { ScreeningChecks } from "./ScreeningChecks";
+import { KLASS_LABEL } from "@/lib/hydro/format";
 
 function isFeatureCollection(v: unknown): v is FeatureCollection {
   return (
@@ -125,6 +128,7 @@ export function HydroApp() {
   const [session, setSession] = useState<AgentSession | null>(null);
   const [candidateSession, setCandidateSession] = useState<AgentSession | null>(null);
   const [screeningOpen, setScreeningOpen] = useState(false);
+  const [screeningOnly, setScreeningOnly] = useState(false);
   const [saved, setSaved] = useState<string[]>([]);
   const chats = useRef(new Map<string, Chat<UIMessage>>());
   const latestSettings = useRef(settings);
@@ -163,7 +167,7 @@ export function HydroApp() {
         (p) =>
           (!settings.country || p.c === settings.country) &&
           (settings.hphs || p.t !== "HPHS") &&
-          (isExcluded(p) ? settings.unsuit : pk(p, k) >= settings.pmin),
+          (isExcluded(p) ? settings.unsuit : needsLocalCheck(p) || pk(p, k) >= settings.pmin),
       )
       .toSorted((a, b) => Number(isExcluded(b)) - Number(isExcluded(a)) || pk(a, k) - pk(b, k))
       .map((p) => {
@@ -175,7 +179,7 @@ export function HydroApp() {
           cls,
           radius: cls === "unsuitable" ? 3 : 4 + Math.min(Math.sqrt(p.e * 40), 9),
           title: `${t(p.n)} (${p.c})`,
-          sub: `${cls === "unsuitable" ? t("Utesluten") : `P ${f(pk(p, k) * 100)} %`} · Q50 ${f(p.q50)} m³/s`,
+          sub: `${cls === "unsuitable" || cls === "check" ? t(KLASS_LABEL[cls]) : `P ${f(pk(p, k) * 100)} %`} · Q50 ${f(p.q50)} m³/s`,
         };
       });
   }, [plants, settings, t, f]);
@@ -211,6 +215,7 @@ export function HydroApp() {
   const focusPlant = (id: string) => {
     const p = plants.find((x) => x.id === id) ?? all?.find((x) => x.id === id);
     if (!p) return;
+    setScreeningOnly(false);
     setSelectedId(id);
     setTarget({ kind: "point", lat: p.lat, lon: p.lon });
   };
@@ -262,9 +267,9 @@ export function HydroApp() {
   useEffect(() => {
     let active = true;
     setCandidateSession(null);
-    setScreeningOpen(false);
+    if (!screeningOnly) setScreeningOpen(false);
     const prepare = async () => {
-      if (!selected) return;
+      if (!selected || screeningOnly) return;
       try {
         const next = await createSession({ type: "plant", id: selected.id }, selected);
         if (active) setCandidateSession(next);
@@ -276,7 +281,7 @@ export function HydroApp() {
     return () => {
       active = false;
     };
-  }, [selected, createSession]);
+  }, [selected, createSession, screeningOnly]);
 
   if (data.isError) {
     return (
@@ -296,7 +301,7 @@ export function HydroApp() {
   }
 
   const meta = data.data?.meta;
-  const candidates = plants.filter((p) => !isExcluded(p)).length;
+  const candidates = plants.filter((p) => !isExcluded(p) && !needsLocalCheck(p)).length;
 
   return (
     <div data-intro-step={guide.step === null ? undefined : INTRO_STEPS[guide.step]} className="flex min-h-screen flex-col text-sm min-[900px]:h-screen">
@@ -363,7 +368,7 @@ export function HydroApp() {
             target={target}
             tiles={settings.tiles}
             selected={ring}
-            onSelect={setSelectedId}
+            onSelect={(id) => { setScreeningOnly(false); setSelectedId(id); }}
           />
           <Legend />
           <MapTools
@@ -387,6 +392,7 @@ export function HydroApp() {
                 plant={selected}
                 settings={forAnalysis}
                 session={candidateSession}
+                screeningOnly={screeningOnly}
                 onScreening={() => setScreeningOpen(true)}
                 onPlan={() => setPlanOpen(true)}
                 onAnalysis={openAnalysis}
@@ -400,6 +406,7 @@ export function HydroApp() {
               </div>
             )}
           </div>
+          <ScreeningChecks plants={plants} settings={forAnalysis} onInspect={(id) => { focusPlant(id); setScreeningOnly(true); setScreeningOpen(true); }} />
           <div className="px-5"><ReviewBatch key={`${JSON.stringify(forAnalysis)}|${language}`} settings={forAnalysis} disabled={analysis.running || analysis.busyElsewhere !== null} /></div>
           {data.data ? <><SurveyPlanner list={top} /><FieldComparison list={top} plants={data.data.plants} /></> : null}
           <Shortlist

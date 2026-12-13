@@ -1,8 +1,9 @@
+import { BASELINE_NOTICE } from "@/lib/hydro/screening-evidence";
 import { useLanguage } from "./LanguageProvider";
 import { useMemo, useState } from "react";
 
 import { KLASS_LABEL } from "@/lib/hydro/format";
-import { expectedSites, iceFactor, isExcluded, klass, pk, ranked, score } from "@/lib/hydro/model";
+import { expectedSites, iceFactor, modelExcluded, klass, pk, ranked, score } from "@/lib/hydro/model";
 import { SCENARIOS, type Fdc, type Meta, type Plant } from "@/lib/hydro/types";
 import { DEFAULT_SURVEY_COST, MIN_SURVEY_COST, knownSiteIds, surveyCost } from "@/lib/hydro/side-panel-inputs";
 import { cn } from "@/lib/utils";
@@ -179,7 +180,7 @@ function Economics({
       rate: mean(pool),
       top: mean(pool.toSorted((a, b) => score(b, settings) - score(a, settings)).slice(0, 20)),
       big: mean(pool.toSorted((a, b) => b.q50 - a.q50).slice(0, 20)),
-      excluded: pool.filter(isExcluded).length / Math.max(pool.length, 1),
+      excluded: pool.filter(modelExcluded).length / Math.max(pool.length, 1),
       scenarios: SCENARIOS.map((s) => ({
         k: s,
         priority: pool.filter((p) => pk(p, s) >= 0.5 && p.p5 >= 0.05).length,
@@ -207,7 +208,7 @@ function Economics({
           value={`${f(stats.top * 100)} % · €${f(c / stats.top)}${t("/träff")}`}
         />
         <Stat
-          label={t("Verk som utesluts utan undersökning")}
+          label={t("Utanför den numeriska modellistan")}
           value={`${f(stats.excluded * 100)} %`}
         />
         <SectionTitle className="mt-3 mb-1">
@@ -288,7 +289,7 @@ function Economics({
 
 function KnownSites({ plants, settings }: { plants: Plant[]; settings: ViewSettings }) {
   const { t, f } = useLanguage();
-  const [text, setText] = useState("H326,H361,H385,H716");
+  const [text, setText] = useState("H2031");
   const ids = knownSiteIds(text);
   const rank = useMemo(
     () => new Map(ranked(plants, { ...settings, country: "" }).map((p, i) => [p.id, i + 1])),
@@ -300,7 +301,7 @@ function KnownSites({ plants, settings }: { plants: Plant[]; settings: ViewSetti
       <summary className={SUMMARY}>{t("Jämför med kända platser")}</summary>
       <div className={cn(NOTE, "mt-2")}>
         {t(
-          "Klistra in JRC-id:n (t.ex. H326). Om det är platser som SeaPattern har bekräftat som lämpliga ger detta recall@k. De fyra förvalda är bara verken i SeaPatterns publika demo,",
+          "Svartåfors (H2031) är det dokumenterade testfallet. Installation är inte facit för fältkraven. Klistra in fler JRC-id:n för jämförelse; träff i topp k är",
         )}{" "}
         <b>{t("inte")}</b> {t(" facit.")}
       </div>
@@ -385,6 +386,8 @@ export function InfoSections({
       <details className={SEC}>
         <summary className={SUMMARY}>{t("Så fungerar screeningen")}</summary>
         <p className={cn(NOTE, "mt-2")}>{f(plants.length)} {t("placerade på en älv.")}</p>
+        <p className={cn(NOTE, "mt-2")}>{t(BASELINE_NOTICE)}</p>
+        <p className={cn(NOTE, "mt-2")}>{t("Metoden nedan beskriver äldre beräkningar, inte ett verifierat tekniskt avslag. Kompletteringsfallen visas separat.")}</p>
         <p className={cn(NOTE, "mt-2")}>{t(meta.method)}</p>
       </details>
       <details className={SEC}>
