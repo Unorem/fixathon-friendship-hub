@@ -39,9 +39,12 @@
 - [x] Concentration Step 1: selector removed; fixed ×2 UI settings and assumption/KPI tooltips. 53 tests, lint/typecheck and Swedish/English browser checks pass; URL/storage ×5 ignored, ordering/range/sensitivity preserved, mobile checked without paid AI.
 - [x] Concentration Step 2: neutral 40px ×1–×6 chart in screening details; model-derived median, source cr10/cr90 whiskers, ×1–×5 assumption band, real-width text and >×5 notice. 57 tests, lint/typecheck and Swedish/English desktop/mobile browser fixtures pass. Model, dataset, field plan and AI unchanged.
 
-## Survey additions (stop for approval after each step)
+## Survey additions
 - [x] Step 1: planner before shortlist, identical active pool for model/flow/random, fixed €25,000 survey cost and top-25 readout; 62 tests, lint/typecheck and production build pass. Swedish/English browser checks verify independent sums, keyboard/pointer/touch, small/empty pools and no API calls. Stopped for approval before Step 2.
 - [x] Step 2: top-25 CSV and printable package in active model order, current-only source/status, verbatim shared field-plan instructions and blocked-tab fallback. 68 tests, lint, automatic typecheck and production build pass; Swedish/English real downloads, full print/PDF content, filtered/small/empty pools and no API calls checked. Safari and native print dialog not tested. Stopped before Step 3.
 - [x] Step 3: first-visit non-modal sidebar guide, legend/candidate/planner outlines, keyboard previous/next/finish, Esc, persisted dismissal and header reopening. 73 tests, lint, automatic typecheck and production build pass. Swedish/English desktop browser checks verify reload, language switch, usable map and zero AI requests. No small-screen checks per Anton; Safari untested.
-- [ ] Step 4: save field measurements and compare observations with model forecasts separately; preserve probabilities, ranking and review status. Implement validation and tests, verify desktop Swedish/English. Access scope pending user answer.
+- [x] Step 4 implementation: separate field-result form/comparison, authenticated owner-only Cloud storage, physical criteria and evidence confirmations; model probabilities, ranking and review status unchanged. 83 tests, lint, automatic typecheck and production build pass. Swedish/English signed-out browser checks and Esc/focus pass; no AI calls or small-screen checks.
+- [ ] Step 4 verification: actual signed-in save/reload and account isolation remain unverified; test-account creation was declined. Waits on user sign-in or permission for a test account. OAuth flow itself untested.
+- [ ] Step 4 access/profile scope: private results with no extra profiles used provisionally; waits on answers to the two open questions.
+- [ ] Publish survey additions: waits on explicit request.
 - [x] Anton: stop additional small-screen checks; finish remaining package checks on desktop only.

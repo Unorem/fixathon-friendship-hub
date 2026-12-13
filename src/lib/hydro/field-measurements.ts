@@ -14,6 +14,9 @@ export const measurementSchema = z.object({
   duration_confirmed: z.boolean(),
 });
 export type FieldMeasurement = z.infer<typeof measurementSchema>;
+export function measurementDateAllowed(measuredOn: string, today: string): boolean {
+  return z.iso.date().safeParse(measuredOn).success && measuredOn <= today;
+}
 export const fieldOutcomeLabels = {
   pass: "Fältkriterier uppfyllda",
   fail: "Fältkriterier inte uppfyllda",

@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { fieldComparison, fieldOutcomeLabels, type FieldMeasurement } from "@/lib/hydro/field-measurements";
 import { readFieldMeasurements, saveFieldMeasurement } from "@/lib/hydro/field-measurements.functions";
@@ -83,8 +83,7 @@ export function FieldComparison({ list, plants }: { list: ReadonlyArray<Plant>; 
   const userId = useFieldSession();
   const [open, setOpen] = useState(false);
   return <section className="border-b border-border px-5 py-3">
-    <Button type="button" variant="outline" className="w-full" onClick={() => setOpen(true)}>{t("Fältresultat · jämför med modellen")}</Button>
-    <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>{t("Fältresultat · separat jämförelse")}</DialogTitle><DialogDescription>{t("Spara mätningar och jämför med modellens prognos. Ingen omkalibrering eller AI-körning.")}</DialogDescription></DialogHeader>
+    <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button type="button" variant="outline" className="w-full">{t("Fältresultat · jämför med modellen")}</Button></DialogTrigger><DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl"><DialogHeader><DialogTitle>{t("Fältresultat · separat jämförelse")}</DialogTitle><DialogDescription>{t("Spara mätningar och jämför med modellens prognos. Ingen omkalibrering eller AI-körning.")}</DialogDescription></DialogHeader>
       {userId ? <SignedFieldComparison key={userId} userId={userId} list={list} plants={plants} /> : <FieldSignIn />}
     </DialogContent></Dialog>
   </section>;

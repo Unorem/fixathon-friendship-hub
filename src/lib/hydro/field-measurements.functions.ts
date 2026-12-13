@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { measurementSchema } from "./field-measurements";
+import { measurementDateAllowed, measurementSchema } from "./field-measurements";
 
 export const readFieldMeasurements = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -21,7 +21,7 @@ export const saveFieldMeasurement = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { getScreening } = await import("./data.server");
     if (!getScreening().byId.has(data.plant_id)) throw new Error("Unknown plant");
-    if (data.measured_on > new Date().toISOString().slice(0, 10)) throw new Error("Measurement date is in the future");
+    if (!measurementDateAllowed(data.measured_on, new Date().toISOString().slice(0, 10))) throw new Error("Measurement date is in the future");
     const { error } = await context.supabase.from("hydro_field_measurements")
       .upsert({ ...data, user_id: context.userId, updated_at: new Date().toISOString() }, { onConflict: "user_id,plant_id" });
     if (error) throw new Error("Field result could not be saved");

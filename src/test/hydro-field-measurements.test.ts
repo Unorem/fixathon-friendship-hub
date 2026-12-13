@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { fieldComparison, fieldOutcome, measurementSchema, type FieldMeasurement } from "@/lib/hydro/field-measurements";
+import { fieldComparison, fieldOutcome, measurementDateAllowed, measurementSchema, type FieldMeasurement } from "@/lib/hydro/field-measurements";
 
 const measurement: FieldMeasurement = { plant_id: "a", measured_on: "2026-12-12", reference: "Field report", depth_m: 5, velocity_ms: 1.31, velocity_share_pct: 50, zone_width_m: 10, zone_length_m: 20, low_water_confirmed: true, duration_confirmed: true };
 describe("separate field comparison", () => {
+  it("accepts past and current survey dates, but rejects future or invalid dates", () => {
+    expect(measurementDateAllowed("2026-12-11", "2026-12-12")).toBe(true);
+    expect(measurementDateAllowed("2026-12-12", "2026-12-12")).toBe(true);
+    expect(measurementDateAllowed("2026-12-13", "2026-12-12")).toBe(false);
+    expect(measurementDateAllowed("2026-02-30", "2026-12-12")).toBe(false);
+  });
   it("requires depth at least 5 m, velocity strictly above 1.3 and at least 50% duration", () => {
     expect(fieldOutcome(measurement)).toBe("pass");
     expect(fieldOutcome({ ...measurement, depth_m: 4.99 })).toBe("fail");
